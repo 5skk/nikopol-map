@@ -1,6 +1,6 @@
 {
- "version": 28,
- "updatedAt": "2026-12-03T13:01:24.227Z",
+ "version": 29,
+ "updatedAt": "2026-12-03T13:02:43.567Z",
  "places": [
   {
    "id": "pl_1796302829835_81d1",
@@ -693,12 +693,12 @@
    },
    "name": "33м2",
    "category": "📍",
-   "color": "#2563eb",
+   "color": "#16a34a",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296846196,
-   "updatedAt": 1796302041633
+   "updatedAt": 1796302961227
   },
   {
    "id": "pl_1796296684262_571a",
