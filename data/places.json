@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:31:51.816Z",
+ "updatedAt": "2026-12-03T11:34:23.942Z",
  "places": [
+  {
+   "id": "pl_1796297660916_yex8",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.84351812388102,
+    "lng": 34.589992761611946
+   },
+   "name": "Налийвака Натали",
+   "category": "📍",
+   "color": "#dc2626",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796297660916,
+   "updatedAt": 1796297660916
+  },
   {
    "id": "pl_1796297379200_b93f",
    "type": "marker",
