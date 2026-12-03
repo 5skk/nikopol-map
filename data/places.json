@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:29:09.228Z",
+ "updatedAt": "2026-12-03T11:29:41.657Z",
  "places": [
+  {
+   "id": "pl_1796297379200_b93f",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.574050353236856,
+    "lng": 34.395511150360115
+   },
+   "name": "IQпицца",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796297379200,
+   "updatedAt": 1796297380977
+  },
   {
    "id": "pl_1796297295285_rshk",
    "type": "marker",
