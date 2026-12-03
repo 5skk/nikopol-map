@@ -1238,12 +1238,13 @@
 
   // ==================== ИНСТРУМЕНТЫ РИСОВАНИЯ НА КАРТЕ ====================
   function setActiveTool(tool) {
+    if (!tool) return;
     cancelMovingMarker();
     cancelCurrentDrawing();
     activeTool = tool;
     el.btnFinishShape.textContent = 'Завершить';
 
-    document.querySelectorAll('.tool-btn').forEach((btn) => {
+    document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tool === tool);
     });
 
@@ -1497,8 +1498,8 @@
     else setActiveTool('pan');
   });
 
-  // Панель инструментов
-  document.querySelectorAll('.tool-btn').forEach((btn) => {
+  // Панель инструментов (только кнопки режимов с data-tool, не «Документация»)
+  document.querySelectorAll('.tool-btn[data-tool]').forEach((btn) => {
     btn.addEventListener('click', () => setActiveTool(btn.dataset.tool));
   });
 
