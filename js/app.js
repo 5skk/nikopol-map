@@ -223,6 +223,13 @@
     lightboxCaption: document.getElementById('lightboxCaption'),
     lightboxCounter: document.getElementById('lightboxCounter'),
 
+    docsModalOverlay: document.getElementById('docsModalOverlay'),
+    btnOpenDocsSidebar: document.getElementById('btnOpenDocsSidebar'),
+    btnOpenDocsToolbar: document.getElementById('btnOpenDocsToolbar'),
+    btnOpenDocsInModal: document.getElementById('btnOpenDocsInModal'),
+    btnCloseDocsModal: document.getElementById('btnCloseDocsModal'),
+    btnCloseDocsFooter: document.getElementById('btnCloseDocsFooter'),
+
     contextMenu: document.getElementById('mapContextMenu'),
     toastContainer: document.getElementById('toastContainer')
   };
@@ -1439,12 +1446,37 @@
     updateLightboxView();
   });
 
+  // ==================== ДОКУМЕНТАЦИЯ И УСЛОВНЫЕ ОБОЗНАЧЕНИЯ ====================
+  function openDocsModal() {
+    el.docsModalOverlay.classList.remove('hidden');
+  }
+
+  function closeDocsModal() {
+    el.docsModalOverlay.classList.add('hidden');
+  }
+
+  if (el.btnOpenDocsSidebar) el.btnOpenDocsSidebar.addEventListener('click', openDocsModal);
+  if (el.btnOpenDocsToolbar) el.btnOpenDocsToolbar.addEventListener('click', openDocsModal);
+  if (el.btnOpenDocsInModal) el.btnOpenDocsInModal.addEventListener('click', openDocsModal);
+  if (el.btnCloseDocsModal) el.btnCloseDocsModal.addEventListener('click', closeDocsModal);
+  if (el.btnCloseDocsFooter) el.btnCloseDocsFooter.addEventListener('click', closeDocsModal);
+  if (el.docsModalOverlay) {
+    el.docsModalOverlay.addEventListener('click', (e) => {
+      if (e.target === el.docsModalOverlay) closeDocsModal();
+    });
+  }
+
   // Горячие клавиши
   document.addEventListener('keydown', (e) => {
     if (!el.lightboxOverlay.classList.contains('hidden')) {
       if (e.key === 'Escape') closeLightbox();
       else if (e.key === 'ArrowLeft') el.btnPrevPhoto.click();
       else if (e.key === 'ArrowRight') el.btnNextPhoto.click();
+      return;
+    }
+
+    if (el.docsModalOverlay && !el.docsModalOverlay.classList.contains('hidden')) {
+      if (e.key === 'Escape') closeDocsModal();
       return;
     }
 

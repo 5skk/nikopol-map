@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Интерактивная карта Украины и Никополя — Места, зоны и фото</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -23,6 +23,12 @@
             <h1>Карта Украины</h1>
             <p>Никополь, Покров и вся Украина • фото и зоны</p>
           </div>
+          <button type="button" id="btnOpenDocsSidebar" class="icon-btn" title="Документация и условные обозначения карты">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+          </button>
           <button id="btnToggleTheme" class="icon-btn" title="Переключить тему панели">
             <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="hidden">
               <circle cx="12" cy="12" r="5"></circle>
@@ -205,6 +211,16 @@
           </svg>
           <span>Маршрут</span>
         </button>
+
+        <div class="toolbar-divider"></div>
+
+        <button type="button" id="btnOpenDocsToolbar" class="tool-btn docs-tool-btn" title="Документация и условные обозначения карты">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Документация</span>
+        </button>
       </div>
 
       <!-- Подсказка активного режима рисования -->
@@ -281,16 +297,19 @@
           </div>
 
           <div class="form-group">
-            <label>Цвет метки / выделения</label>
+            <div class="color-label-row">
+              <label>Цвет метки / выделения</label>
+              <button type="button" id="btnOpenDocsInModal" class="inline-docs-link" title="Открыть регламент цветов">📖 Обозначения</button>
+            </div>
             <div id="colorPalette" class="color-palette">
-              <button type="button" class="color-swatch active" data-color="#2563eb" style="--swatch:#2563eb" title="Синий"></button>
-              <button type="button" class="color-swatch" data-color="#16a34a" style="--swatch:#16a34a" title="Зелёный"></button>
-              <button type="button" class="color-swatch" data-color="#ea580c" style="--swatch:#ea580c" title="Оранжевый"></button>
-              <button type="button" class="color-swatch" data-color="#dc2626" style="--swatch:#dc2626" title="Красный"></button>
-              <button type="button" class="color-swatch" data-color="#9333ea" style="--swatch:#9333ea" title="Фиолетовый"></button>
+              <button type="button" class="color-swatch active" data-color="#2563eb" style="--swatch:#2563eb" title="Синий — районы и сектора / базовые локации"></button>
+              <button type="button" class="color-swatch" data-color="#16a34a" style="--swatch:#16a34a" title="Зелёный — населённые пункты / инфраструктура и заведения"></button>
+              <button type="button" class="color-swatch" data-color="#ea580c" style="--swatch:#ea580c" title="Оранжевый — личные зоны / городские события / межгородские трассы"></button>
+              <button type="button" class="color-swatch" data-color="#dc2626" style="--swatch:#dc2626" title="Красный — люди и локальные события"></button>
+              <button type="button" class="color-swatch" data-color="#9333ea" style="--swatch:#9333ea" title="Фиолетовый — внутригородские пути"></button>
               <button type="button" class="color-swatch" data-color="#0891b2" style="--swatch:#0891b2" title="Бирюзовый"></button>
-              <button type="button" class="color-swatch" data-color="#ca8a04" style="--swatch:#ca8a04" title="Золотой"></button>
-              <button type="button" class="color-swatch" data-color="#db2777" style="--swatch:#db2777" title="Розовый"></button>
+              <button type="button" class="color-swatch" data-color="#ca8a04" style="--swatch:#ca8a04" title="Жёлтый — достопримечательности"></button>
+              <button type="button" class="color-swatch" data-color="#db2777" style="--swatch:#db2777" title="Розовый — съёмочные площадки и проекты"></button>
             </div>
           </div>
         </div>
@@ -352,6 +371,115 @@
     </div>
   </div>
 
+  <!-- Модальное окно: Документация и условные обозначения карты -->
+  <div id="docsModalOverlay" class="modal-overlay docs-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="docsModalTitle">
+    <div class="modal-card docs-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="geometry-type-badge">Регламент разметки</span>
+          <h2 id="docsModalTitle">Документация и условные обозначения карты</h2>
+        </div>
+        <button type="button" id="btnCloseDocsModal" class="icon-btn" title="Закрыть (Esc)">&times;</button>
+      </div>
+
+      <div class="modal-body docs-body">
+        <div class="docs-note">
+          <strong>Примечание:</strong> данный регламент не является окончательным — по мере развития карты и появления новых объектов список категорий, цветов и правил разметки будет дополняться и изменяться.
+        </div>
+
+        <section class="docs-section">
+          <h3>1. Области (Полигоны — деление территорий по масштабу)</h3>
+          <ul class="docs-list">
+            <li>
+              <span class="docs-chip" style="--chip:#16a34a">🟩</span>
+              <div>
+                <strong>Зелёный — Населённые пункты:</strong> границы сёл, ПГТ, хуторов и соседних городов <span class="docs-example">(пример: Сергеевка)</span>.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#2563eb">🔷</span>
+              <div>
+                <strong>Синий — Районы и сектора:</strong> официальные и народные границы микрорайонов внутри населённых пунктов <span class="docs-example">(примеры: Район Варус, Район Селянского Рынка, 8-й квартал, Район НЗФ, Район ЗАЭС)</span>.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#ea580c">🟧</span>
+              <div>
+                <strong>Оранжевый — Личные зоны и значимые территории:</strong> отдельные участки местности вне сетки городских районов, имеющие личную ценность, воспоминания или локальный лор <span class="docs-example">(пример: Горка)</span>.
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="docs-section">
+          <h3>2. Точки (Маркеры — классификация объектов)</h3>
+          <ul class="docs-list">
+            <li>
+              <span class="docs-chip" style="--chip:#2563eb">🔵</span>
+              <div>
+                <strong>Синий — Базовые / неразобранные локации:</strong> ориентиры на местности, технические объекты и места без привязки к конкретной категории, требующие дальнейшей сортировки <span class="docs-example">(пример: труба)</span>.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#dc2626">🔴</span>
+              <div>
+                <strong>Красный — Люди и локальные события:</strong> привязка к конкретным людям (дома, дворы, базы) либо локальные истории, произошедшие в этом месте <span class="docs-example">(примеры: Вовчик, Мемонов, Налийвака Натали, Двор Матвея)</span>.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#db2777">🩷</span>
+              <div>
+                <strong>Розовый — Съёмочные площадки и проекты:</strong> места съёмок собственных сериалов, видео, скетчей и медиа-проектов компании <span class="docs-example">(примеры: «Сулейман хаджабан», «ЗЕлень»)</span>.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#16a34a">🟢</span>
+              <div>
+                <strong>Зелёный — Инфраструктура и заведения:</strong> магазины, школы, детские сады, горисполком, наливушки и другие общественные/коммерческие точки.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#ca8a04">🟡</span>
+              <div>
+                <strong>Жёлтый — Достопримечательности:</strong> знаковые городские объекты, памятники и арт-объекты <span class="docs-example">(примеры: пушка, глобус)</span>.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#ea580c">🟠</span>
+              <div>
+                <strong>Оранжевый — Городские события:</strong> масштабные мероприятия городского уровня (концерты, ярмарки, фестивали).
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="docs-section">
+          <h3>3. Линии (Маршруты и логистика)</h3>
+          <ul class="docs-list">
+            <li>
+              <span class="docs-chip" style="--chip:#9333ea">🟣</span>
+              <div>
+                <strong>Фиолетовый — Внутригородские пути:</strong> постоянные маршруты передвижения внутри города или района <span class="docs-example">(примеры: путь в школу, путь Мемонова №1 / №2)</span>.
+              </div>
+            </li>
+            <li>
+              <span class="docs-chip" style="--chip:#ea580c">🟧</span>
+              <div>
+                <strong>Оранжевый — Межгородские трассы:</strong> дальние маршруты и дороги, связывающие разные населённые пункты <span class="docs-example">(пример: Путь Никополь — Покров)</span>.
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" id="btnCloseDocsFooter" class="primary-btn">Понятно</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Полноэкранный просмотр фотографий (Lightbox) -->
   <div id="lightboxOverlay" class="lightbox-overlay hidden" role="dialog" aria-modal="true">
     <button type="button" id="btnCloseLightbox" class="lightbox-close" title="Закрыть (Esc)">&times;</button>
@@ -381,7 +509,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/db.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/db.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>
