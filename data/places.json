@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:15:19.685Z",
+ "updatedAt": "2026-12-03T11:15:39.192Z",
  "places": [
+  {
+   "id": "pl_1796296536591_as6n",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57727843175136,
+    "lng": 34.39916968345643
+   },
+   "name": "калинка",
+   "category": "📍",
+   "color": "#16a34a",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296536591,
+   "updatedAt": 1796296536591
+  },
   {
    "id": "pl_1796296517315_u7of",
    "type": "marker",
