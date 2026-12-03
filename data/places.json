@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:06:14.524Z",
+ "updatedAt": "2026-12-03T11:06:39.771Z",
  "places": [
+  {
+   "id": "pl_1796295997384_7ldj",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.576945501635684,
+    "lng": 34.396562572928524
+   },
+   "name": "Даянка",
+   "category": "📍",
+   "color": "#dc2626",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796295997384,
+   "updatedAt": 1796295997384
+  },
   {
    "id": "pl_1796295939604_xkel",
    "type": "polygon",
