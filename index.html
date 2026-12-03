@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивная карта Никополя — Места, зоны и фото</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Боковая панель -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-row">
+          <div class="brand-logo" title="Карта Никополя">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Карта Никополя</h1>
+            <p>Метки, выделение мест и фотогалерея</p>
+          </div>
+          <button id="btnToggleTheme" class="icon-btn" title="Переключить тему панели">
+            <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="hidden">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="iconMoon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Поиск адреса / улицы / координат на карте -->
+        <form id="geoSearchForm" class="geo-search" autocomplete="off">
+          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="geoSearchInput"
+            type="text"
+            placeholder="Найти улицу, место или координаты..."
+          />
+          <button type="button" id="btnClearGeoSearch" class="clear-input-btn hidden" title="Очистить">&times;</button>
+          <button type="submit" class="geo-search-submit" title="Найти на карте">Найти</button>
+          <div id="geoSearchResults" class="geo-search-results hidden"></div>
+        </form>
+
+        <!-- Быстрые переходы по районам Никополя -->
+        <div class="quick-places" aria-label="Быстрые переходы">
+          <button type="button" class="chip-btn" data-lat="47.5712" data-lng="34.3964" data-zoom="13">Весь город</button>
+          <button type="button" class="chip-btn" data-lat="47.5682" data-lng="34.3965" data-zoom="16">Пр. Трубников</button>
+          <button type="button" class="chip-btn" data-lat="47.5515" data-lng="34.4052" data-zoom="15">Старая часть</button>
+          <button type="button" class="chip-btn" data-lat="47.5540" data-lng="34.3845" data-zoom="15">Набережная</button>
+          <button type="button" class="chip-btn" data-lat="47.5818" data-lng="34.4070" data-zoom="15">Вокзал</button>
+          <button type="button" class="chip-btn" data-lat="47.5890" data-lng="34.3860" data-zoom="15">Северный</button>
+        </div>
+      </div>
+
+      <!-- Фильтры сохранённых объектов -->
+      <div class="sidebar-controls">
+        <div class="filter-search-row">
+          <input
+            id="placeFilterInput"
+            type="text"
+            class="filter-input"
+            placeholder="Фильтр по моим точкам и подписям..."
+          />
+        </div>
+        <div class="filter-tabs" role="tablist">
+          <button type="button" class="filter-tab active" data-filter="all">Все <span id="countAll" class="badge">0</span></button>
+          <button type="button" class="filter-tab" data-filter="point">Точки <span id="countPoints" class="badge">0</span></button>
+          <button type="button" class="filter-tab" data-filter="area">Зоны <span id="countAreas" class="badge">0</span></button>
+          <button type="button" class="filter-tab" data-filter="photo">С фото <span id="countPhotos" class="badge">0</span></button>
+        </div>
+        <div class="display-toggles">
+          <label class="toggle-option" title="Показывать текстовые подписи прямо на карте">
+            <input type="checkbox" id="chkShowLabels" checked />
+            <span>Подписи на карте</span>
+          </label>
+          <label class="toggle-option" title="Показывать круглые миниатюры фотографий вместо обычных меток">
+            <input type="checkbox" id="chkPhotoPins" checked />
+            <span>Фото-маркеры</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Список добавленных мест -->
+      <div id="placesList" class="places-list"></div>
+
+      <!-- Нижняя панель экспорта/импорта -->
+      <div class="sidebar-footer">
+        <button type="button" id="btnExportJson" class="footer-btn" title="Скачать карту со всеми точками, зонами и фотографиями">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Сохранить (.json)
+        </button>
+        <button type="button" id="btnExportGeoJson" class="footer-btn" title="Экспорт геометрии в формат GeoJSON">
+          GeoJSON
+        </button>
+        <label class="footer-btn file-label-btn" title="Загрузить ранее сохранённый файл карты (.json или .geojson)">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Загрузить
+          <input type="file" id="inputImportFile" accept=".json,.geojson,application/json" class="hidden" />
+        </label>
+        <button type="button" id="btnClearAll" class="footer-btn danger-subtle" title="Удалить все объекты с карты">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Область карты -->
+    <main class="map-stage">
+      <!-- Кнопка открытия/скрытия боковой панели -->
+      <button type="button" id="btnToggleSidebar" class="floating-sidebar-btn" title="Скрыть / показать список мест">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <!-- Верхняя панель инструментов рисования и меток -->
+      <div class="drawing-toolbar" role="toolbar" aria-label="Инструменты карты">
+        <button type="button" class="tool-btn active" data-tool="pan" title="Просмотр и выбор объектов (Esc)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
+            <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path>
+            <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+          </svg>
+          <span>Карта</span>
+        </button>
+
+        <div class="toolbar-divider"></div>
+
+        <button type="button" class="tool-btn" data-tool="marker" title="Поставить точку на карте (1)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span>Точка</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="polygon" title="Выделить контур / место произвольной формы (2)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 22 8.5 18.5 21 5.5 21 2 8.5 12 2"></polygon>
+          </svg>
+          <span>Область</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="rectangle" title="Выделить прямоугольный участок (3)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+          </svg>
+          <span>Участок</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="circle" title="Выделить радиус / круглую зону (4)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+          </svg>
+          <span>Радиус</span>
+        </button>
+
+        <button type="button" class="tool-btn" data-tool="polyline" title="Нарисовать маршрут или улицу (5)">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="4 18 9 11 14 15 20 6"></polyline>
+            <circle cx="4" cy="18" r="2"></circle>
+            <circle cx="20" cy="6" r="2"></circle>
+          </svg>
+          <span>Маршрут</span>
+        </button>
+      </div>
+
+      <!-- Подсказка активного режима рисования -->
+      <div id="drawingBanner" class="drawing-banner hidden">
+        <span id="drawingBannerText">Кликните по карте, чтобы добавить точку</span>
+        <div class="drawing-banner-actions">
+          <button type="button" id="btnFinishShape" class="banner-btn primary hidden">Завершить</button>
+          <button type="button" id="btnUndoVertex" class="banner-btn hidden">Шаг назад</button>
+          <button type="button" id="btnCancelDrawing" class="banner-btn">Отмена (Esc)</button>
+        </div>
+      </div>
+
+      <!-- Переключатель слоёв карты (Схема / Google-стиль / Спутник / Гибрид) -->
+      <div class="layer-switcher" role="group" aria-label="Слой карты">
+        <button type="button" class="layer-btn active" data-layer="voyager" title="Чистая схема в стиле Google Maps">Схема</button>
+        <button type="button" class="layer-btn" data-layer="osm" title="Подробная карта OpenStreetMap с номерами домов">Подробная</button>
+        <button type="button" class="layer-btn" data-layer="satellite" title="Спутниковый снимок">Спутник</button>
+        <button type="button" class="layer-btn" data-layer="hybrid" title="Спутник + названия улиц">Гибрид</button>
+      </div>
+
+      <!-- Живые координаты и быстрый переход в Google Maps -->
+      <div class="map-statusbar">
+        <span id="cursorCoords">47.57120, 34.39640</span>
+        <span class="status-sep">•</span>
+        <a id="openInGoogleMaps" href="https://www.google.com/maps/@47.5712,34.3964,14z" target="_blank" rel="noopener noreferrer" title="Открыть текущий участок в Google Maps">
+          Открыть в Google Maps ↗
+        </a>
+      </div>
+
+      <!-- Контейнер карты Leaflet -->
+      <div id="map" class="map-canvas"></div>
+    </main>
+  </div>
+
+  <!-- Модальное окно создания / редактирования места, подписи и фотографий -->
+  <div id="placeModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span id="modalGeometryBadge" class="geometry-type-badge">Точка</span>
+          <h2 id="modalTitle">Новое место</h2>
+        </div>
+        <button type="button" id="btnCloseModal" class="icon-btn" title="Закрыть">&times;</button>
+      </div>
+
+      <form id="placeForm" class="modal-body">
+        <div class="form-group">
+          <label for="placeName">Название / подпись на карте <span class="req">*</span></label>
+          <input
+            type="text"
+            id="placeName"
+            required
+            maxlength="120"
+            placeholder="Например: Набережная, Мой дом, Любимое кафе..."
+          />
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label for="placeCategory">Категория / значок</label>
+            <select id="placeCategory">
+              <option value="📍">📍 Место / Отметка</option>
+              <option value="🏠">🏠 Дом / Здание</option>
+              <option value="⭐">⭐ Избранное</option>
+              <option value="📷">📷 Фототочка / Вид</option>
+              <option value="🌳">🌳 Парк / Природа</option>
+              <option value="🛒">🛒 Магазин / Сервис</option>
+              <option value="☕">☕ Кафе / Отдых</option>
+              <option value="🏛️">🏛️ Достопримечательность</option>
+              <option value="🏗️">🏗️ Участок / Объект</option>
+              <option value="⚠️">⚠️ Важно / Внимание</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Цвет метки / выделения</label>
+            <div id="colorPalette" class="color-palette">
+              <button type="button" class="color-swatch active" data-color="#2563eb" style="--swatch:#2563eb" title="Синий"></button>
+              <button type="button" class="color-swatch" data-color="#16a34a" style="--swatch:#16a34a" title="Зелёный"></button>
+              <button type="button" class="color-swatch" data-color="#ea580c" style="--swatch:#ea580c" title="Оранжевый"></button>
+              <button type="button" class="color-swatch" data-color="#dc2626" style="--swatch:#dc2626" title="Красный"></button>
+              <button type="button" class="color-swatch" data-color="#9333ea" style="--swatch:#9333ea" title="Фиолетовый"></button>
+              <button type="button" class="color-swatch" data-color="#0891b2" style="--swatch:#0891b2" title="Бирюзовый"></button>
+              <button type="button" class="color-swatch" data-color="#ca8a04" style="--swatch:#ca8a04" title="Золотой"></button>
+              <button type="button" class="color-swatch" data-color="#db2777" style="--swatch:#db2777" title="Розовый"></button>
+            </div>
+          </div>
+        </div>
+
+        <div id="fillOpacityGroup" class="form-group hidden">
+          <label for="placeFillOpacity">
+            Прозрачность заливки зоны: <strong id="fillOpacityLabel">25%</strong>
+          </label>
+          <input type="range" id="placeFillOpacity" min="5" max="70" step="5" value="25" />
+        </div>
+
+        <div class="form-group">
+          <label for="placeDescription">Описание / заметка</label>
+          <textarea
+            id="placeDescription"
+            rows="3"
+            placeholder="Добавьте подробности, адрес, историю места или комментарий..."
+          ></textarea>
+        </div>
+
+        <!-- Секция загрузки и управления фотографиями -->
+        <div class="form-group">
+          <div class="photo-section-header">
+            <label>Фотографии места</label>
+            <span class="photo-hint">Файлы, перетаскивание или <code>Ctrl+V</code> из буфера</span>
+          </div>
+
+          <div id="photoDropzone" class="photo-dropzone">
+            <input type="file" id="photoFileInput" accept="image/*" multiple class="hidden" />
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <div class="dropzone-text">
+              <strong>Нажмите, чтобы выбрать фото</strong> или перетащите сюда
+              <span>Также можно вставить скриншот клавишами Ctrl + V</span>
+            </div>
+          </div>
+
+          <div class="photo-url-row">
+            <input type="url" id="photoUrlInput" placeholder="Или вставьте прямую ссылку на изображение (https://...)" />
+            <button type="button" id="btnAddPhotoUrl" class="secondary-btn">Добавить URL</button>
+          </div>
+
+          <div id="modalPhotosGrid" class="modal-photos-grid"></div>
+        </div>
+
+        <div id="modalMetaInfo" class="modal-meta-info"></div>
+
+        <div class="modal-footer">
+          <button type="button" id="btnDeleteInModal" class="danger-btn hidden">Удалить</button>
+          <div class="modal-footer-right">
+            <button type="button" id="btnCancelModal" class="secondary-btn">Отмена</button>
+            <button type="submit" class="primary-btn">Сохранить место</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Полноэкранный просмотр фотографий (Lightbox) -->
+  <div id="lightboxOverlay" class="lightbox-overlay hidden" role="dialog" aria-modal="true">
+    <button type="button" id="btnCloseLightbox" class="lightbox-close" title="Закрыть (Esc)">&times;</button>
+    <button type="button" id="btnPrevPhoto" class="lightbox-nav prev" title="Предыдущее фото">&lsaquo;</button>
+    <div class="lightbox-content">
+      <img id="lightboxImg" src="" alt="Фото места" />
+      <div class="lightbox-caption-bar">
+        <div id="lightboxPlaceTitle" class="lightbox-place-title"></div>
+        <div id="lightboxCaption" class="lightbox-caption"></div>
+        <div id="lightboxCounter" class="lightbox-counter"></div>
+      </div>
+    </div>
+    <button type="button" id="btnNextPhoto" class="lightbox-nav next" title="Следующее фото">&rsaquo;</button>
+  </div>
+
+  <!-- Контекстное меню правого клика по карте -->
+  <div id="mapContextMenu" class="context-menu hidden">
+    <button type="button" data-ctx="add-point">📍 Добавить точку здесь</button>
+    <button type="button" data-ctx="start-polygon">⬠ Выделить область отсюда</button>
+    <button type="button" data-ctx="start-circle">◯ Выделить радиус отсюда</button>
+    <div class="ctx-divider"></div>
+    <button type="button" data-ctx="copy-coords">📋 Скопировать координаты</button>
+    <button type="button" data-ctx="open-gmaps">🌐 Открыть точку в Google Maps</button>
+  </div>
+
+  <!-- Уведомления (тосты) -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
