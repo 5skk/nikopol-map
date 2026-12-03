@@ -69,7 +69,27 @@
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.control.scale({ position: 'bottomleft', imperial: false, metric: true }).addTo(map);
 
-  // Слои подложки по всей Украине во всех масштабах (без серых заглушек «Map data not yet available»)
+  // Слой Bing Maps Aerial HD (quadkey, родной зум до z19 по всей Украине)
+  const BingAerialLayer = L.TileLayer.extend({
+    getTileUrl(coords) {
+      let quadkey = '';
+      const z = this._getZoomForUrl();
+      for (let i = z; i > 0; i--) {
+        let digit = 0;
+        const mask = 1 << (i - 1);
+        if ((coords.x & mask) !== 0) digit += 1;
+        if ((coords.y & mask) !== 0) digit += 2;
+        quadkey += digit;
+      }
+      const sub = (Math.abs(coords.x + coords.y) % 4);
+      return `https://ecn.t${sub}.tiles.virtualearth.net/tiles/a${quadkey}.jpeg?g=14122`;
+    }
+  });
+
+  // Слои подложки по всей Украине во всех масштабах:
+  // — Спутник: чёткий Esri/Maxar с maxNativeZoom: 18 (без серых заглушек на z19-z22!)
+  // — Спутник 2: чёткий Bing Aerial с родным z19 по всей Украине
+  // — Гибрид: чёткий Esri/Maxar + прозрачные названия улиц и дорог сверху
   const tileLayers = {
     voyager: L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=ru&x={x}&y={y}&z={z}', {
       subdomains: ['0', '1', '2', '3'],
@@ -84,27 +104,39 @@
       maxZoom: 22,
       attribution: '&copy; OpenStreetMap contributors'
     }),
-    satellite: L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
-      subdomains: ['0', '1', '2', '3'],
+    satellite: L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        minZoom: 3,
+        maxNativeZoom: 18,
+        maxZoom: 22,
+        attribution: '&copy; Esri, Maxar, Earthstar Geographics'
+      }
+    ),
+    bing: new BingAerialLayer('', {
       minZoom: 3,
-      maxNativeZoom: 20,
+      maxNativeZoom: 19,
       maxZoom: 22,
-      attribution: '&copy; Google Satellite'
+      attribution: '&copy; Bing Maps Aerial'
     }),
-    hybrid: L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=ru&x={x}&y={y}&z={z}', {
-      subdomains: ['0', '1', '2', '3'],
-      minZoom: 3,
-      maxNativeZoom: 20,
-      maxZoom: 22,
-      attribution: '&copy; Google Hybrid'
-    }),
-    terrain: L.tileLayer('https://mt{s}.google.com/vt/lyrs=p&hl=ru&x={x}&y={y}&z={z}', {
-      subdomains: ['0', '1', '2', '3'],
-      minZoom: 3,
-      maxNativeZoom: 15,
-      maxZoom: 20,
-      attribution: '&copy; Google Terrain'
-    })
+    hybrid: L.layerGroup([
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          minZoom: 3,
+          maxNativeZoom: 18,
+          maxZoom: 22,
+          attribution: '&copy; Esri, Maxar'
+        }
+      ),
+      L.tileLayer('https://mt{s}.google.com/vt/lyrs=h&hl=ru&x={x}&y={y}&z={z}', {
+        subdomains: ['0', '1', '2', '3'],
+        minZoom: 3,
+        maxNativeZoom: 20,
+        maxZoom: 22,
+        attribution: '&copy; Google Labels'
+      })
+    ])
   };
 
   let currentBaseLayer = null;

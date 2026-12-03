@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Интерактивная карта Украины и Никополя — Места, зоны и фото</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -217,13 +217,13 @@
         </div>
       </div>
 
-      <!-- Переключатель слоёв карты (Google Схема / OSM / Google Спутник / Гибрид / Рельеф) -->
+      <!-- Переключатель слоёв карты (Схема / Подробная / Спутник HD / Спутник 2 / Гибрид) -->
       <div class="layer-switcher" role="group" aria-label="Слой карты">
-        <button type="button" class="layer-btn active" data-layer="voyager" title="Google Maps — схема улиц и городов Украины">Схема</button>
+        <button type="button" class="layer-btn active" data-layer="voyager" title="Схема Google Maps — улицы и города всей Украины">Схема</button>
         <button type="button" class="layer-btn" data-layer="osm" title="Подробная карта OpenStreetMap с номерами домов">Подробная</button>
-        <button type="button" class="layer-btn" data-layer="satellite" title="Спутниковый снимок Google по всей Украине во всех масштабах">Спутник</button>
-        <button type="button" class="layer-btn" data-layer="hybrid" title="Спутник Google + все названия улиц, дорог и городов">Гибрид</button>
-        <button type="button" class="layer-btn" data-layer="terrain" title="Рельеф и дороги Украины">Рельеф</button>
+        <button type="button" class="layer-btn" data-layer="satellite" title="Чёткий спутник Esri / Maxar по всей Украине (без серых заглушек)">Спутник</button>
+        <button type="button" class="layer-btn" data-layer="bing" title="Спутник Bing Aerial HD (родной зум 19 по всей Украине)">Спутник 2</button>
+        <button type="button" class="layer-btn" data-layer="hybrid" title="Чёткий спутник Esri + названия улиц и городов">Гибрид</button>
       </div>
 
       <!-- Живые координаты и быстрый переход в Google Maps -->
@@ -381,7 +381,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/db.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/db.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>
