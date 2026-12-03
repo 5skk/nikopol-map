@@ -1,6 +1,6 @@
 {
- "version": 5,
- "updatedAt": "2026-12-03T12:49:30.190Z",
+ "version": 6,
+ "updatedAt": "2026-12-03T12:49:41.263Z",
  "places": [
   {
    "id": "pl_1796301098847_oxyo",
@@ -400,13 +400,13 @@
     "lng": 34.39313471317292
    },
    "name": "глобус",
-   "category": "📍",
+   "category": "🏛️",
    "color": "#ca8a04",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796297149909,
-   "updatedAt": 1796297149909
+   "updatedAt": 1796302178705
   },
   {
    "id": "pl_1796297105857_7kh9",
