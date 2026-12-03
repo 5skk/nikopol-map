@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:13:38.949Z",
+ "updatedAt": "2026-12-03T11:15:19.685Z",
  "places": [
+  {
+   "id": "pl_1796296517315_u7of",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57997437620356,
+    "lng": 34.395983219146736
+   },
+   "name": "Дудь",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296517315,
+   "updatedAt": 1796296517315
+  },
   {
    "id": "pl_1796296415092_egjy",
    "type": "marker",
