@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T11:37:39.264Z",
+ "updatedAt": "2026-12-03T11:37:45.325Z",
  "places": [
   {
    "id": "pl_1796297856171_ha2u",
@@ -24,12 +24,12 @@
    ],
    "name": "Стадион Электрометаллург",
    "category": "🏗️",
-   "color": "#dc2626",
+   "color": "#2563eb",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796297856171,
-   "updatedAt": 1796297856171
+   "updatedAt": 1796297862987
   },
   {
    "id": "pl_1796297796027_ua3b",
