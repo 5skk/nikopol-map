@@ -1,6 +1,6 @@
 {
- "version": 30,
- "updatedAt": "2026-12-03T13:02:47.786Z",
+ "version": 31,
+ "updatedAt": "2026-12-03T13:08:42.684Z",
  "places": [
   {
    "id": "pl_1796302829835_81d1",
@@ -336,7 +336,7 @@
    "description": "",
    "photos": [],
    "createdAt": 1796297660916,
-   "updatedAt": 1796297660916
+   "updatedAt": 1796303319782
   },
   {
    "id": "pl_1796297379200_b93f",
