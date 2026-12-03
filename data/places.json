@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:07:02.924Z",
+ "updatedAt": "2026-12-03T11:07:09.262Z",
  "places": [
+  {
+   "id": "pl_1796296024296_c26d",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.58011188450007,
+    "lng": 34.39361482690385
+   },
+   "name": "Ин100грамм",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296024296,
+   "updatedAt": 1796296024296
+  },
   {
    "id": "pl_1796295997384_7ldj",
    "type": "marker",
