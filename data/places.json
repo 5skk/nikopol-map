@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:04:39.485Z",
+ "updatedAt": "2026-12-03T11:04:56.456Z",
  "places": [
+  {
+   "id": "pl_1796295893824_1ctc",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57903714414187,
+    "lng": 34.392407834529884
+   },
+   "name": "Матюша",
+   "category": "📍",
+   "color": "#dc2626",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796295893824,
+   "updatedAt": 1796295893824
+  },
   {
    "id": "pl_1796295808026_k5ku",
    "type": "rectangle",
