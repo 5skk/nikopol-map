@@ -1,6 +1,6 @@
 {
- "version": 31,
- "updatedAt": "2026-12-03T13:08:42.684Z",
+ "version": 32,
+ "updatedAt": "2026-12-03T13:09:55.071Z",
  "places": [
   {
    "id": "pl_1796302829835_81d1",
@@ -1357,12 +1357,12 @@
    ],
    "name": "Двор Матвея",
    "category": "🏗️",
-   "color": "#2563eb",
+   "color": "#ea580c",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796295934647,
-   "updatedAt": 1796295934647
+   "updatedAt": 1796303392802
   },
   {
    "id": "pl_1796295893824_1ctc",
