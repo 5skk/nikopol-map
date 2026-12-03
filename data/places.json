@@ -1,6 +1,6 @@
 {
- "version": 14,
- "updatedAt": "2026-12-03T12:53:52.083Z",
+ "version": 15,
+ "updatedAt": "2026-12-03T12:57:44.436Z",
  "places": [
   {
    "id": "pl_1796302235908_ugtn",
@@ -1063,14 +1063,14 @@
      "lng": 34.39515709877015
     }
    ],
-   "name": "путь мемонова №2",
+   "name": "путь мемонова в школу №2",
    "category": "🏗️",
    "color": "#9333ea",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296295439,
-   "updatedAt": 1796296367035
+   "updatedAt": 1796302662799
   },
   {
    "id": "pl_1796296270111_3m7d",
