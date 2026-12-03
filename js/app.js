@@ -1683,7 +1683,7 @@
         headers: { ...headers, Accept: 'application/vnd.github.object' },
         cache: 'no-store'
       });
-      if (getRes.status === 401 || getRes.status === 403) throw new Error('auth');
+      if (getRes.status === 401) throw new Error('auth:401');
       if (getRes.ok) {
         const info = await getRes.json();
         sha = info.sha;
@@ -1705,7 +1705,9 @@
           ...(sha ? { sha } : {})
         })
       });
-      if (putRes.status === 401 || putRes.status === 403 || putRes.status === 404) throw new Error('auth');
+      if (putRes.status === 401 || putRes.status === 403 || putRes.status === 404) {
+        throw new Error('auth:' + putRes.status);
+      }
       if (!putRes.ok) {
         const errText = await putRes.text();
         throw new Error(`GitHub ответил ${putRes.status}: ${errText.slice(0, 160)}`);
@@ -1715,10 +1717,18 @@
       setPublishStatus(`Опубликовано: ${places.length} объектов. Посетители увидят изменения через ~1 минуту.`);
       showToast('Карта опубликована для всех!');
     } catch (err) {
-      if (err.message === 'auth') {
+      if (String(err.message).startsWith('auth')) {
+        const code = err.message.split(':')[1];
         localStorage.removeItem(GH_TOKEN_KEY);
-        setPublishStatus('Нет доступа: токен неверный или без прав на запись.');
-        showToast('Неверный токен GitHub');
+        if (code === '401') {
+          setPublishStatus('Ошибка 401: токен неверный или скопирован не полностью.');
+          showToast('Токен неверный (401)');
+        } else {
+          setPublishStatus(
+            `Ошибка ${code}: у токена нет доступа к репозиторию nikopol-map или права Contents: Read and write.`
+          );
+          showToast(`У токена нет прав на запись (${code})`);
+        }
       } else {
         setPublishStatus('Ошибка публикации');
         showToast(err.message || 'Ошибка публикации');
