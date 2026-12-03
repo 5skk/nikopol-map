@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:20:18.568Z",
+ "updatedAt": "2026-12-03T11:20:48.700Z",
  "places": [
+  {
+   "id": "pl_1796296846196_w0x2",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57059044277157,
+    "lng": 34.39993679523469
+   },
+   "name": "33м2",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296846196,
+   "updatedAt": 1796296846196
+  },
   {
    "id": "pl_1796296684262_571a",
    "type": "marker",
