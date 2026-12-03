@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:17:56.487Z",
+ "updatedAt": "2026-12-03T11:18:06.709Z",
  "places": [
+  {
+   "id": "pl_1796296684262_571a",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57735404508275,
+    "lng": 34.39694040154943
+   },
+   "name": "Шаляпын",
+   "category": "📍",
+   "color": "#dc2626",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296684262,
+   "updatedAt": 1796296684262
+  },
   {
    "id": "pl_1796296662819_5clk",
    "type": "marker",
