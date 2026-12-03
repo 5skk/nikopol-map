@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Интерактивная карта Никополя — Места, зоны и фото</title>
+  <title>Интерактивная карта Украины и Никополя — Места, зоны и фото</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -20,8 +20,8 @@
             </svg>
           </div>
           <div class="brand-text">
-            <h1>Карта Никополя</h1>
-            <p>Метки, выделение мест и фотогалерея</p>
+            <h1>Карта Украины</h1>
+            <p>Никополь, Покров и вся Украина • фото и зоны</p>
           </div>
           <button id="btnToggleTheme" class="icon-btn" title="Переключить тему панели">
             <svg id="iconSun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="hidden">
@@ -50,21 +50,25 @@
           <input
             id="geoSearchInput"
             type="text"
-            placeholder="Найти улицу, место или координаты..."
+            placeholder="Найти город, село, улицу Украины или координаты..."
           />
           <button type="button" id="btnClearGeoSearch" class="clear-input-btn hidden" title="Очистить">&times;</button>
           <button type="submit" class="geo-search-submit" title="Найти на карте">Найти</button>
           <div id="geoSearchResults" class="geo-search-results hidden"></div>
         </form>
 
-        <!-- Быстрые переходы по районам Никополя -->
+        <!-- Быстрые переходы по городам Украины -->
         <div class="quick-places" aria-label="Быстрые переходы">
-          <button type="button" class="chip-btn" data-lat="47.5712" data-lng="34.3964" data-zoom="13">Весь город</button>
-          <button type="button" class="chip-btn" data-lat="47.5682" data-lng="34.3965" data-zoom="16">Пр. Трубников</button>
-          <button type="button" class="chip-btn" data-lat="47.5515" data-lng="34.4052" data-zoom="15">Старая часть</button>
-          <button type="button" class="chip-btn" data-lat="47.5540" data-lng="34.3845" data-zoom="15">Набережная</button>
-          <button type="button" class="chip-btn" data-lat="47.5818" data-lng="34.4070" data-zoom="15">Вокзал</button>
-          <button type="button" class="chip-btn" data-lat="47.5890" data-lng="34.3860" data-zoom="15">Северный</button>
+          <button type="button" class="chip-btn" data-lat="47.5712" data-lng="34.3964" data-zoom="13">Никополь</button>
+          <button type="button" class="chip-btn" data-lat="47.6535" data-lng="34.0845" data-zoom="14">Покров</button>
+          <button type="button" class="chip-btn" data-lat="47.6442" data-lng="34.6266" data-zoom="14">Марганец</button>
+          <button type="button" class="chip-btn" data-lat="48.8000" data-lng="31.4000" data-zoom="6">🇺🇦 Вся Украина</button>
+          <button type="button" class="chip-btn" data-lat="47.8388" data-lng="35.1396" data-zoom="12">Запорожье</button>
+          <button type="button" class="chip-btn" data-lat="48.4647" data-lng="35.0462" data-zoom="12">Днепр</button>
+          <button type="button" class="chip-btn" data-lat="47.9105" data-lng="33.3918" data-zoom="12">Кривой Рог</button>
+          <button type="button" class="chip-btn" data-lat="50.4501" data-lng="30.5234" data-zoom="11">Киев</button>
+          <button type="button" class="chip-btn" data-lat="46.4825" data-lng="30.7233" data-zoom="12">Одесса</button>
+          <button type="button" class="chip-btn" data-lat="49.8397" data-lng="24.0297" data-zoom="12">Львов</button>
         </div>
       </div>
 
@@ -213,12 +217,13 @@
         </div>
       </div>
 
-      <!-- Переключатель слоёв карты (Схема / Google-стиль / Спутник / Гибрид) -->
+      <!-- Переключатель слоёв карты (Google Схема / OSM / Google Спутник / Гибрид / Рельеф) -->
       <div class="layer-switcher" role="group" aria-label="Слой карты">
-        <button type="button" class="layer-btn active" data-layer="voyager" title="Чистая схема в стиле Google Maps">Схема</button>
+        <button type="button" class="layer-btn active" data-layer="voyager" title="Google Maps — схема улиц и городов Украины">Схема</button>
         <button type="button" class="layer-btn" data-layer="osm" title="Подробная карта OpenStreetMap с номерами домов">Подробная</button>
-        <button type="button" class="layer-btn" data-layer="satellite" title="Спутниковый снимок">Спутник</button>
-        <button type="button" class="layer-btn" data-layer="hybrid" title="Спутник + названия улиц">Гибрид</button>
+        <button type="button" class="layer-btn" data-layer="satellite" title="Спутниковый снимок Google по всей Украине во всех масштабах">Спутник</button>
+        <button type="button" class="layer-btn" data-layer="hybrid" title="Спутник Google + все названия улиц, дорог и городов">Гибрид</button>
+        <button type="button" class="layer-btn" data-layer="terrain" title="Рельеф и дороги Украины">Рельеф</button>
       </div>
 
       <!-- Живые координаты и быстрый переход в Google Maps -->
@@ -376,7 +381,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/db.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/db.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

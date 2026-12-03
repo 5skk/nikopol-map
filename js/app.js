@@ -60,6 +60,8 @@
   const map = L.map('map', {
     center: NIKOPOL_CENTER,
     zoom: DEFAULT_ZOOM,
+    minZoom: 4,
+    maxZoom: 22,
     zoomControl: false,
     doubleClickZoom: true
   });
@@ -67,40 +69,42 @@
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.control.scale({ position: 'bottomleft', imperial: false, metric: true }).addTo(map);
 
-  // Слои подложки карты (Схема Google-стиль, Подробная OSM, Спутник, Гибрид)
+  // Слои подложки по всей Украине во всех масштабах (без серых заглушек «Map data not yet available»)
   const tileLayers = {
-    voyager: L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      {
-        maxZoom: 19,
-        attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors'
-      }
-    ),
+    voyager: L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=ru&x={x}&y={y}&z={z}', {
+      subdomains: ['0', '1', '2', '3'],
+      minZoom: 3,
+      maxNativeZoom: 20,
+      maxZoom: 22,
+      attribution: '&copy; Google Maps'
+    }),
     osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+      minZoom: 3,
+      maxNativeZoom: 19,
+      maxZoom: 22,
       attribution: '&copy; OpenStreetMap contributors'
     }),
-    satellite: L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      {
-        maxZoom: 19,
-        attribution: '&copy; Esri, Maxar, Earthstar Geographics'
-      }
-    ),
-    hybrid: L.layerGroup([
-      L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19 }
-      ),
-      L.tileLayer(
-        'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19, opacity: 0.85 }
-      ),
-      L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19 }
-      )
-    ])
+    satellite: L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+      subdomains: ['0', '1', '2', '3'],
+      minZoom: 3,
+      maxNativeZoom: 20,
+      maxZoom: 22,
+      attribution: '&copy; Google Satellite'
+    }),
+    hybrid: L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=ru&x={x}&y={y}&z={z}', {
+      subdomains: ['0', '1', '2', '3'],
+      minZoom: 3,
+      maxNativeZoom: 20,
+      maxZoom: 22,
+      attribution: '&copy; Google Hybrid'
+    }),
+    terrain: L.tileLayer('https://mt{s}.google.com/vt/lyrs=p&hl=ru&x={x}&y={y}&z={z}', {
+      subdomains: ['0', '1', '2', '3'],
+      minZoom: 3,
+      maxNativeZoom: 15,
+      maxZoom: 20,
+      attribution: '&copy; Google Terrain'
+    })
   };
 
   let currentBaseLayer = null;
@@ -1472,24 +1476,25 @@
       return;
     }
 
-    el.geoSearchResults.innerHTML = `<div class="geo-result-item"><span>Поиск «${escapeHtml(query)}» в Никополе...</span></div>`;
+    el.geoSearchResults.innerHTML = `<div class="geo-result-item"><span>Поиск «${escapeHtml(query)}» по Украине...</span></div>`;
     el.geoSearchResults.classList.remove('hidden');
 
     try {
-      // Сначала ищем с приоритетом по границам Никополя и пригорода
-      const nikopolQuery = /никопол|нікопол/i.test(query) ? query : `${query}, Никополь`;
-      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ru,uk&limit=6&viewbox=34.25,47.65,34.52,47.50&q=${encodeURIComponent(nikopolQuery)}`;
-      let res = await fetch(url);
+      // Ищем по всей Украине с мягким приоритетом текущей видимой области карты
+      const b = map.getBounds();
+      const viewbox = `${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)},${b.getSouth().toFixed(4)}`;
+      const uaUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ru,uk&countrycodes=ua&limit=8&viewbox=${viewbox}&q=${encodeURIComponent(query)}`;
+      let res = await fetch(uaUrl);
       let data = await res.json();
 
       if (!Array.isArray(data) || data.length === 0) {
-        const fallbackUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ru,uk&limit=6&q=${encodeURIComponent(query)}`;
+        const fallbackUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&accept-language=ru,uk&limit=8&q=${encodeURIComponent(query)}`;
         res = await fetch(fallbackUrl);
         data = await res.json();
       }
 
       if (!Array.isArray(data) || data.length === 0) {
-        el.geoSearchResults.innerHTML = `<div class="geo-result-item"><span>Ничего не найдено. Попробуйте уточнить название улицы.</span></div>`;
+        el.geoSearchResults.innerHTML = `<div class="geo-result-item"><span>Ничего не найдено. Попробуйте уточнить название города или улицы.</span></div>`;
         return;
       }
 
@@ -1498,8 +1503,9 @@
           const parts = (item.display_name || '').split(',');
           const title = parts[0] || query;
           const sub = parts.slice(1, 4).join(',').trim();
+          const bbox = Array.isArray(item.boundingbox) ? item.boundingbox.join(',') : '';
           return `
-            <button type="button" class="geo-result-item" data-lat="${item.lat}" data-lng="${item.lon}" data-title="${escapeHtml(title)}">
+            <button type="button" class="geo-result-item" data-lat="${item.lat}" data-lng="${item.lon}" data-bbox="${escapeHtml(bbox)}" data-title="${escapeHtml(title)}">
               <strong>${escapeHtml(title)}</strong>
               <span>${escapeHtml(sub)}</span>
             </button>
@@ -1517,13 +1523,24 @@
     const lat = parseFloat(btn.dataset.lat);
     const lng = parseFloat(btn.dataset.lng);
     const title = btn.dataset.title || 'Найденное место';
+    const bboxRaw = btn.dataset.bbox ? btn.dataset.bbox.split(',').map(Number) : null;
     el.geoSearchResults.classList.add('hidden');
-    jumpToFoundLocation(lat, lng, title);
+    jumpToFoundLocation(lat, lng, title, bboxRaw);
   });
 
-  function jumpToFoundLocation(lat, lng, label) {
+  function jumpToFoundLocation(lat, lng, label, bbox = null) {
     if (searchResultMarker) map.removeLayer(searchResultMarker);
-    map.flyTo([lat, lng], 17, { duration: 0.65 });
+    if (bbox && bbox.length === 4 && bbox.every((n) => !isNaN(n))) {
+      const bounds = L.latLngBounds([bbox[0], bbox[2]], [bbox[1], bbox[3]]);
+      const span = Math.max(Math.abs(bbox[1] - bbox[0]), Math.abs(bbox[3] - bbox[2]));
+      if (span > 0.008) {
+        map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 16, duration: 0.7 });
+      } else {
+        map.flyTo([lat, lng], 17, { duration: 0.65 });
+      }
+    } else {
+      map.flyTo([lat, lng], 17, { duration: 0.65 });
+    }
     searchResultMarker = L.marker([lat, lng])
       .addTo(map)
       .bindPopup(
