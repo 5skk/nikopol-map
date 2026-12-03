@@ -1,6 +1,6 @@
 {
- "version": 4,
- "updatedAt": "2026-12-03T12:49:17.923Z",
+ "version": 5,
+ "updatedAt": "2026-12-03T12:49:30.190Z",
  "places": [
   {
    "id": "pl_1796301098847_oxyo",
@@ -338,13 +338,13 @@
     "lng": 34.3910962343216
    },
    "name": "горисполком",
-   "category": "📍",
+   "category": "🏗️",
    "color": "#16a34a",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796297234153,
-   "updatedAt": 1796302155319
+   "updatedAt": 1796302168000
   },
   {
    "id": "pl_1796297192911_0p5t",
