@@ -1,6 +1,6 @@
 {
- "version": 24,
- "updatedAt": "2026-12-03T13:00:06.219Z",
+ "version": 25,
+ "updatedAt": "2026-12-03T13:00:10.257Z",
  "places": [
   {
    "id": "pl_1796302235908_ugtn",
@@ -1307,12 +1307,12 @@
    ],
    "name": "Горка",
    "category": "🏗️",
-   "color": "#9333ea",
+   "color": "#ea580c",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796295939604,
-   "updatedAt": 1796302803954
+   "updatedAt": 1796302807827
   },
   {
    "id": "pl_1796295934647_wm5r",
