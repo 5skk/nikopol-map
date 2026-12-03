@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T11:13:37.616Z",
+ "updatedAt": "2026-12-03T11:13:38.949Z",
  "places": [
   {
    "id": "pl_1796296415092_egjy",
@@ -16,6 +16,22 @@
    "photos": [],
    "createdAt": 1796296415092,
    "updatedAt": 1796296415092
+  },
+  {
+   "id": "pl_1796296414101_4xjx",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.56800621826554,
+    "lng": 34.4189214706421
+   },
+   "name": "Бодя",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296414101,
+   "updatedAt": 1796296414101
   },
   {
    "id": "pl_1796296388679_3ypv",
