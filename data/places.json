@@ -1,6 +1,6 @@
 {
- "version": 22,
- "updatedAt": "2026-12-03T12:59:54.847Z",
+ "version": 23,
+ "updatedAt": "2026-12-03T12:59:59.110Z",
  "places": [
   {
    "id": "pl_1796302235908_ugtn",
@@ -909,12 +909,12 @@
    },
    "name": "Бодя",
    "category": "📍",
-   "color": "#2563eb",
+   "color": "#dc2626",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296414101,
-   "updatedAt": 1796302747127
+   "updatedAt": 1796302796730
   },
   {
    "id": "pl_1796296388679_3ypv",
