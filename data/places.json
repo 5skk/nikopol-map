@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T11:12:49.444Z",
+ "updatedAt": "2026-12-03T11:13:02.108Z",
  "places": [
   {
    "id": "pl_1796296346066_0is8",
@@ -284,12 +284,12 @@
    ],
    "name": "путь в школу мемонова №1",
    "category": "🏗️",
-   "color": "#2563eb",
+   "color": "#9333ea",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296203058,
-   "updatedAt": 1796296203058
+   "updatedAt": 1796296379259
   },
   {
    "id": "pl_1796296098532_7uhd",
