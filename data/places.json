@@ -1,7 +1,23 @@
 {
- "version": 25,
- "updatedAt": "2026-12-03T13:00:10.257Z",
+ "version": 26,
+ "updatedAt": "2026-12-03T13:00:32.413Z",
  "places": [
+  {
+   "id": "pl_1796302829835_81d1",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.58095320490474,
+    "lng": 34.417599141597755
+   },
+   "name": "труба",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796302829835,
+   "updatedAt": 1796302829835
+  },
   {
    "id": "pl_1796302235908_ugtn",
    "type": "polygon",
