@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:12:23.171Z",
+ "updatedAt": "2026-12-03T11:12:28.554Z",
  "places": [
+  {
+   "id": "pl_1796296346066_0is8",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57917646348294,
+    "lng": 34.39193844795228
+   },
+   "name": "Сулейман хаджабан",
+   "category": "📍",
+   "color": "#db2777",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296346066,
+   "updatedAt": 1796296346066
+  },
   {
    "id": "pl_1796296340913_djf8",
    "type": "polygon",
