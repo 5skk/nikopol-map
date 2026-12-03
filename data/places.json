@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:25:46.346Z",
+ "updatedAt": "2026-12-03T11:25:52.397Z",
  "places": [
+  {
+   "id": "pl_1796297149909_h1cl",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.56809127530309,
+    "lng": 34.39313471317292
+   },
+   "name": "глобус",
+   "category": "📍",
+   "color": "#ca8a04",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796297149909,
+   "updatedAt": 1796297149909
+  },
   {
    "id": "pl_1796297105857_7kh9",
    "type": "polygon",
