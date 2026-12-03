@@ -1492,11 +1492,15 @@
       }
 
       const byId = new Map(places.map((p) => [p.id, p]));
+      const importedIds = [];
       for (const item of incoming) {
         if (item && item.id && item.type) {
+          item.updatedAt = Date.now();
           byId.set(item.id, item);
+          importedIds.push(item.id);
         }
       }
+      unmarkDeleted(importedIds);
       places = Array.from(byId.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       await window.NikopolDB.saveManyPlaces(places);
       rebuildAllMapLayers();
@@ -1601,51 +1605,242 @@
   const GH_BRANCH = 'main';
   const GH_DATA_PATH = 'data/places.json';
   const GH_TOKEN_KEY = 'nikopol_map_gh_token_v1';
-  const DELETED_KEY = 'nikopol_map_deleted_ids_v1';
+  const TOMBSTONES_KEY = 'nikopol_map_tombstones_v2';
+  const VERSION_KEY = 'nikopol_map_last_seen_version_v2';
+
+  const DIR_API_URL = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/data`;
+  const FILE_API_URL = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_DATA_PATH}`;
+  const BLOB_API_BASE = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/git/blobs`;
+  const RAW_GH_URL = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${GH_DATA_PATH}`;
 
   const elPublishBtn = document.getElementById('btnPublish');
   const elPublishStatus = document.getElementById('publishStatus');
 
-  function getDeletedIds() {
+  // Удаляем устаревший ключ старой версии, из-за которого при задержке GitHub Pages пропадали метки
+  try {
+    localStorage.removeItem('nikopol_map_last_published_ids_v1');
+  } catch {}
+
+  let lastLoadedSha = null;
+  let lastDirEtag = null;
+  let publishTimer = null;
+  let isPublishing = false;
+
+  function getLocalTombstones() {
     try {
-      return new Set(JSON.parse(localStorage.getItem(DELETED_KEY) || '[]'));
+      const parsed = JSON.parse(localStorage.getItem(TOMBSTONES_KEY) || '{}');
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     } catch {
-      return new Set();
+      return {};
     }
   }
 
-  function markDeleted(ids) {
-    const set = getDeletedIds();
-    ids.forEach((id) => set.add(id));
+  function saveLocalTombstones(mapObj) {
     try {
-      localStorage.setItem(DELETED_KEY, JSON.stringify(Array.from(set)));
+      localStorage.setItem(TOMBSTONES_KEY, JSON.stringify(mapObj));
     } catch {}
   }
 
-  async function fetchPublishedPlaces() {
-    try {
-      const res = await fetch(`${GH_DATA_PATH}?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (Array.isArray(data)) return data;
-      if (data && Array.isArray(data.places)) return data.places;
-      return [];
-    } catch {
-      return null;
-    }
+  function markDeleted(ids) {
+    const mapObj = getLocalTombstones();
+    const now = Date.now();
+    ids.forEach((id) => {
+      if (id) mapObj[id] = now;
+    });
+    saveLocalTombstones(mapObj);
   }
 
-  // Объединяет общие (опубликованные) метки с локальными: побеждает более свежая версия
-  function mergePublished(localList, publishedList) {
-    const deleted = getDeletedIds();
-    const byId = new Map(localList.map((p) => [p.id, p]));
-    for (const pub of publishedList) {
-      if (!pub || !pub.id || !pub.type) continue;
-      if (deleted.has(pub.id)) continue;
+  function unmarkDeleted(ids) {
+    const mapObj = getLocalTombstones();
+    ids.forEach((id) => delete mapObj[id]);
+    saveLocalTombstones(mapObj);
+  }
+
+  function mergeTombstones(a, b) {
+    const out = { ...(a || {}) };
+    for (const [id, ts] of Object.entries(b || {})) {
+      const num = Number(ts) || 1;
+      if (!out[id] || num > out[id]) out[id] = num;
+    }
+    return out;
+  }
+
+  function isPlaceDeleted(place, tombstones) {
+    if (!place || !place.id) return true;
+    const delTs = tombstones[place.id];
+    if (!delTs) return false;
+    const placeTs = place.updatedAt || place.createdAt || 0;
+    return delTs >= placeTs;
+  }
+
+  function getLastSeenVersion() {
+    return Number(localStorage.getItem(VERSION_KEY) || 0);
+  }
+
+  function setLastSeenVersion(v) {
+    if (!v) return;
+    try {
+      localStorage.setItem(VERSION_KEY, String(v));
+    } catch {}
+  }
+
+  function normalizeRemote(data) {
+    if (Array.isArray(data)) {
+      return { version: 0, places: data, deleted: {} };
+    }
+    const deleted = {};
+    const rawDel = data && data.deleted;
+    if (Array.isArray(rawDel)) {
+      for (const id of rawDel) if (id) deleted[id] = 1;
+    } else if (rawDel && typeof rawDel === 'object') {
+      for (const [id, ts] of Object.entries(rawDel)) {
+        if (id) deleted[id] = Number(ts) || 1;
+      }
+    }
+    return {
+      version: Number(data && data.version) || 0,
+      places: (data && Array.isArray(data.places) && data.places) || [],
+      deleted
+    };
+  }
+
+  function buildAuthHeaders(token) {
+    const h = { 'X-GitHub-Api-Version': '2022-11-28' };
+    if (token) h.Authorization = `Bearer ${token}`;
+    return h;
+  }
+
+  /**
+   * Читает актуальный SHA и содержимое data/places.json напрямую из GitHub API (без задержки GitHub Pages).
+   * Работает для файлов любого размера (до 100 МБ через Git Blobs API) и не качает файл повторно, если SHA не менялся.
+   */
+  async function fetchRemoteViaApi(token, skipIfUnchangedSha = false) {
+    const dirHeaders = {
+      ...buildAuthHeaders(token),
+      Accept: 'application/vnd.github+json'
+    };
+    if (!token && lastDirEtag && skipIfUnchangedSha) {
+      dirHeaders['If-None-Match'] = lastDirEtag;
+    }
+
+    const dirUrl = token
+      ? `${DIR_API_URL}?ref=${GH_BRANCH}&t=${Date.now()}`
+      : `${DIR_API_URL}?ref=${GH_BRANCH}`;
+    const dirRes = await fetch(dirUrl, {
+      headers: dirHeaders,
+      cache: token ? 'no-store' : 'default'
+    });
+
+    if (dirRes.status === 304) {
+      return { sha: lastLoadedSha, unchanged: true, remote: null };
+    }
+    if (dirRes.status === 401) throw new Error('auth:401');
+    if (dirRes.status === 404) {
+      return { sha: null, unchanged: false, remote: { version: 0, places: [], deleted: {} } };
+    }
+    if (!dirRes.ok) {
+      throw new Error(`api:${dirRes.status}`);
+    }
+
+    const etag = dirRes.headers.get('etag');
+    if (etag) lastDirEtag = etag;
+
+    const list = await dirRes.json();
+    const entry = Array.isArray(list) ? list.find((f) => f && f.name === 'places.json') : null;
+    if (!entry || !entry.sha) {
+      return { sha: null, unchanged: false, remote: { version: 0, places: [], deleted: {} } };
+    }
+
+    if (skipIfUnchangedSha && lastLoadedSha && entry.sha === lastLoadedSha) {
+      return { sha: entry.sha, unchanged: true, remote: null };
+    }
+
+    // Скачиваем точный блоб по SHA (мгновенно, без кэша и без лимита 1 МБ)
+    let rawRes = await fetch(`${BLOB_API_BASE}/${entry.sha}`, {
+      headers: {
+        ...buildAuthHeaders(token),
+        Accept: 'application/vnd.github.raw+json'
+      }
+    });
+
+    if (!rawRes.ok) {
+      rawRes = await fetch(`${FILE_API_URL}?ref=${GH_BRANCH}&t=${Date.now()}`, {
+        headers: {
+          ...buildAuthHeaders(token),
+          Accept: 'application/vnd.github.raw+json'
+        },
+        cache: 'no-store'
+      });
+    }
+    if (!rawRes.ok) {
+      throw new Error(`blob:${rawRes.status}`);
+    }
+
+    const data = await rawRes.json();
+    return {
+      sha: entry.sha,
+      unchanged: false,
+      remote: normalizeRemote(data)
+    };
+  }
+
+  /**
+   * Получает общую карту для любого посетителя (с токеном или без).
+   */
+  async function fetchPublished(skipIfUnchangedSha = false) {
+    const token = localStorage.getItem(GH_TOKEN_KEY);
+    if (token) {
+      try {
+        return await fetchRemoteViaApi(token, skipIfUnchangedSha);
+      } catch (err) {
+        if (!String(err.message).startsWith('auth:')) {
+          // Попробуем без токена или через резервный источник
+        }
+      }
+    }
+
+    try {
+      return await fetchRemoteViaApi(null, skipIfUnchangedSha);
+    } catch {}
+
+    try {
+      const r = await fetch(`${RAW_GH_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) {
+        return { sha: null, unchanged: false, remote: normalizeRemote(await r.json()) };
+      }
+    } catch {}
+
+    try {
+      const r = await fetch(`${GH_DATA_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) {
+        return { sha: null, unchanged: false, remote: normalizeRemote(await r.json()) };
+      }
+    } catch {}
+
+    return null;
+  }
+
+  /**
+   * Неразрушающее слияние своих и общих меток:
+   * — ни одна метка никогда не удаляется из-за устаревшего кэша;
+   * — удаляются только объекты с явной меткой удаления (deleted);
+   * — при редактировании одной и той же метки побеждает более свежая (updatedAt).
+   */
+  function mergePlaces(localList, remotePlaces, tombstones) {
+    const byId = new Map();
+    for (const p of localList) {
+      if (p && p.id && p.type && !isPlaceDeleted(p, tombstones)) {
+        byId.set(p.id, p);
+      }
+    }
+    for (const pub of remotePlaces) {
+      if (!pub || !pub.id || !pub.type || isPlaceDeleted(pub, tombstones)) continue;
       const loc = byId.get(pub.id);
       const pubTime = pub.updatedAt || pub.createdAt || 0;
       const locTime = loc ? loc.updatedAt || loc.createdAt || 0 : -1;
-      if (!loc || pubTime > locTime) byId.set(pub.id, pub);
+      if (!loc || pubTime > locTime) {
+        byId.set(pub.id, pub);
+      }
     }
     return Array.from(byId.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   }
@@ -1664,47 +1859,51 @@
     elPublishStatus.textContent = text;
   }
 
-  const PUB_IDS_KEY = 'nikopol_map_last_published_ids_v1';
-  let publishTimer = null;
-  let isPublishing = false;
+  async function syncWithRemote(remote, sha = null) {
+    if (!remote) return false;
+    if (sha) lastLoadedSha = sha;
 
-  function getPrevPublishedIds() {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(PUB_IDS_KEY) || '[]'));
-    } catch {
-      return new Set();
+    // Игнорируем заведомо старый кэшированный ответ, если уже видели более новую версию
+    if (remote.version && remote.version < getLastSeenVersion()) {
+      return false;
     }
-  }
+    if (remote.version) setLastSeenVersion(remote.version);
 
-  function setPrevPublishedIds(ids) {
-    try {
-      localStorage.setItem(PUB_IDS_KEY, JSON.stringify(Array.from(ids)));
-    } catch {}
-  }
+    const allTombstones = mergeTombstones(getLocalTombstones(), remote.deleted);
+    saveLocalTombstones(allTombstones);
 
-  /**
-   * Сливает общую карту с локальной:
-   * — убирает то, что другие удалили из общей карты,
-   * — добавляет/обновляет чужие метки,
-   * — сохраняет свои ещё не опубликованные метки.
-   */
-  async function syncWithRemote(remoteList) {
-    const prevPubIds = getPrevPublishedIds();
-    const nowPubIds = new Set(remoteList.map((p) => p.id));
-    const removed = places.filter((p) => prevPubIds.has(p.id) && !nowPubIds.has(p.id));
-    for (const r of removed) await window.NikopolDB.deletePlace(r.id);
-    const kept = places.filter((p) => !removed.includes(p));
-    const merged = mergePublished(kept, remoteList);
-    setPrevPublishedIds(nowPubIds);
+    const toDeleteIds = places.filter((p) => isPlaceDeleted(p, allTombstones)).map((p) => p.id);
+    for (const id of toDeleteIds) {
+      await window.NikopolDB.deletePlace(id);
+    }
 
-    const before = JSON.stringify(places.map((p) => [p.id, p.updatedAt || p.createdAt]));
-    const after = JSON.stringify(merged.map((p) => [p.id, p.updatedAt || p.createdAt]));
+    const merged = mergePlaces(places, remote.places, allTombstones);
+    const sig = (list) => JSON.stringify(list.map((p) => [p.id, p.updatedAt || p.createdAt, (p.photos || []).length]));
+    const changed = sig(places) !== sig(merged);
+
     places = merged;
-    if (before !== after) {
-      await window.NikopolDB.saveManyPlaces(places);
+    await window.NikopolDB.saveManyPlaces(places);
+
+    if (changed) {
       rebuildAllMapLayers();
       renderSidebarList();
-      return true;
+    }
+    return changed;
+  }
+
+  function hasUnpublishedLocalChanges(remote) {
+    if (!remote) return false;
+    const remoteById = new Map((remote.places || []).map((p) => [p.id, p]));
+    for (const p of places) {
+      const rp = remoteById.get(p.id);
+      if (!rp) return true;
+      if ((p.updatedAt || p.createdAt || 0) > (rp.updatedAt || rp.createdAt || 0)) return true;
+    }
+    const remoteDel = remote.deleted || {};
+    for (const [id, ts] of Object.entries(getLocalTombstones())) {
+      if (!remoteDel[id] || ts > remoteDel[id]) {
+        if (remoteById.has(id)) return true;
+      }
     }
     return false;
   }
@@ -1736,58 +1935,48 @@
 
     isPublishing = true;
     elPublishBtn.disabled = true;
-    setPublishStatus('Публикация...');
-    const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_DATA_PATH}`;
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      'X-GitHub-Api-Version': '2022-11-28'
-    };
+    setPublishStatus('Синхронизация и публикация...');
 
     try {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        // 1. Берём самую свежую версию общей карты прямо из репозитория
-        let sha;
-        const getRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}&t=${Date.now()}`, {
-          headers: { ...headers, Accept: 'application/vnd.github.object' },
-          cache: 'no-store'
-        });
-        if (getRes.status === 401) throw new Error('auth:401');
-        if (getRes.ok) {
-          const info = await getRes.json();
-          sha = info.sha;
-          const rawRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}&t=${Date.now()}`, {
-            headers: { ...headers, Accept: 'application/vnd.github.raw+json' },
-            cache: 'no-store'
-          });
-          if (rawRes.ok) {
-            try {
-              const data = await rawRes.json();
-              const remote = Array.isArray(data) ? data : data.places || [];
-              // 2. Сливаем чужие свежие метки со своими, чтобы никого не затереть
-              await syncWithRemote(remote);
-            } catch {}
-          }
-        }
+      for (let attempt = 0; attempt < 5; attempt++) {
+        // 1. Всегда берём самую свежую общую карту напрямую из GitHub API
+        const { sha, remote } = await fetchRemoteViaApi(token, false);
 
-        const payload = JSON.stringify({ updatedAt: new Date().toISOString(), places }, null, 1);
+        // 2. Объединяем свои метки и чужие метки без потери данных
+        const allTombstones = mergeTombstones(getLocalTombstones(), remote.deleted);
+        const merged = mergePlaces(places, remote.places, allTombstones);
+        const newVersion = Math.max(remote.version || 0, getLastSeenVersion()) + 1;
+
+        const payloadObj = {
+          version: newVersion,
+          updatedAt: new Date().toISOString(),
+          places: merged,
+          deleted: allTombstones
+        };
+        const payload = JSON.stringify(payloadObj, null, 1);
         const sizeMb = new Blob([payload]).size / 1024 / 1024;
         if (sizeMb > 45) {
           throw new Error(`Слишком много фото (${sizeMb.toFixed(1)} МБ). Удалите часть фото: лимит около 45 МБ.`);
         }
 
-        // 3. Записываем объединённую карту
-        const putRes = await fetch(apiUrl, {
+        // 3. Записываем объединённый список в репозиторий
+        const putRes = await fetch(FILE_API_URL, {
           method: 'PUT',
-          headers: { ...headers, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+          headers: {
+            ...buildAuthHeaders(token),
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
           body: JSON.stringify({
-            message: `Обновление карты: ${places.length} объектов`,
+            message: `Обновление карты: ${merged.length} объектов`,
             content: utf8ToBase64(payload),
             branch: GH_BRANCH,
             ...(sha ? { sha } : {})
           })
         });
+
         if (putRes.status === 409 || putRes.status === 422) {
-          // Кто-то опубликовал одновременно с нами: пробуем ещё раз с новой версией
+          // Друг опубликовал метку в ту же секунду — перечитываем и объединяем заново
           continue;
         }
         if (putRes.status === 401 || putRes.status === 403 || putRes.status === 404) {
@@ -1798,14 +1987,19 @@
           throw new Error(`GitHub ответил ${putRes.status}: ${errText.slice(0, 160)}`);
         }
 
+        let newSha = null;
+        try {
+          const putJson = await putRes.json();
+          newSha = putJson && putJson.content && putJson.content.sha;
+        } catch {}
+
         localStorage.setItem(GH_TOKEN_KEY, token);
-        setPrevPublishedIds(new Set(places.map((p) => p.id)));
-        setPublishStatus(`Опубликовано: ${places.length} объектов. У других появится в течение минуты.`);
-        if (!silent) showToast('Карта опубликована для всех!');
-        else showToast('Опубликовано для всех');
+        await syncWithRemote(payloadObj, newSha);
+        setPublishStatus(`Синхронизировано: ${places.length} объектов видны всем сразу.`);
+        showToast(silent ? 'Сохранено в общую карту' : 'Карта опубликована для всех!');
         return;
       }
-      throw new Error('Не удалось опубликовать: слишком много одновременных изменений, попробуйте ещё раз');
+      throw new Error('Не удалось опубликовать из-за одновременных правок — нажмите «Опубликовать» ещё раз');
     } catch (err) {
       if (String(err.message).startsWith('auth')) {
         const code = err.message.split(':')[1];
@@ -1820,7 +2014,7 @@
           showToast(`У токена нет прав на запись (${code})`);
         }
       } else {
-        setPublishStatus('Ошибка публикации');
+        setPublishStatus('Ошибка публикации (ваши метки сохранены локально)');
         showToast(err.message || 'Ошибка публикации');
       }
     } finally {
@@ -1831,15 +2025,18 @@
 
   elPublishBtn.addEventListener('click', () => publishToEveryone(false));
 
-  // Автообновление: подтягиваем чужие метки каждые 30 секунд
+  // Автообновление: проверяем SHA файла и подтягиваем новые метки друга без удаления своих
   async function pollRemote() {
     if (isPublishing || document.hidden) return;
     if (!el.modalOverlay.classList.contains('hidden')) return;
     if (activeTool !== 'pan') return;
-    const remote = await fetchPublishedPlaces();
-    if (remote && remote.length > 0) {
-      const changed = await syncWithRemote(remote);
-      if (changed) showToast('Карта обновлена: появились новые метки');
+
+    const res = await fetchPublished(true);
+    if (!res || res.unchanged || !res.remote) return;
+    const changed = await syncWithRemote(res.remote, res.sha);
+    if (changed) {
+      setPublishStatus(`Общая карта обновлена: ${places.length} объектов`);
+      showToast('На карте появились обновления');
     }
   }
 
@@ -1849,28 +2046,41 @@
     setBaseLayer(uiSettings.baseLayer || 'voyager');
 
     places = await window.NikopolDB.getAllPlaces();
-    const published = await fetchPublishedPlaces();
+    // Сразу рисуем локальные метки, не дожидаясь сети
+    rebuildAllMapLayers();
+    renderSidebarList();
 
-    if (published && published.length > 0) {
-      await syncWithRemote(published);
+    const fetched = await fetchPublished(false);
+    if (fetched && fetched.remote) {
+      await syncWithRemote(fetched.remote, fetched.sha);
+      rebuildAllMapLayers();
+      renderSidebarList();
+
+      const hasToken = Boolean(localStorage.getItem(GH_TOKEN_KEY));
       setPublishStatus(
-        localStorage.getItem(GH_TOKEN_KEY)
-          ? `Общая карта: ${published.length} объектов. Ваши метки публикуются автоматически.`
-          : `Общая карта: ${published.length} объектов. Карта обновляется сама.`
+        hasToken
+          ? `Общая карта: ${places.length} объектов. Метки синхронизируются автоматически.`
+          : `Общая карта: ${places.length} объектов. Обновляется автоматически.`
       );
+
+      // Если до перезагрузки страницы оставались неопубликованные локальные метки — отправим их
+      if (hasToken && hasUnpublishedLocalChanges(fetched.remote)) {
+        scheduleAutoPublish();
+      }
     } else {
       if (places.length === 0 && !localStorage.getItem(SEEDED_FLAG_KEY)) {
         const demos = getStarterPlaces();
         await window.NikopolDB.saveManyPlaces(demos);
         localStorage.setItem(SEEDED_FLAG_KEY, '1');
         places = demos;
+        rebuildAllMapLayers();
+        renderSidebarList();
       }
-      setPublishStatus(published ? 'Общая карта пока пуста' : 'Общая карта недоступна (локальный режим)');
+      setPublishStatus('Локальный режим (нет связи с общей картой)');
     }
 
-    rebuildAllMapLayers();
-    renderSidebarList();
-    setInterval(pollRemote, 30000);
+    const pollMs = localStorage.getItem(GH_TOKEN_KEY) ? 12000 : 25000;
+    setInterval(pollRemote, pollMs);
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) pollRemote();
     });
