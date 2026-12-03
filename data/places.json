@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T12:31:41.501Z",
+ "updatedAt": "2026-12-03T12:31:51.068Z",
  "places": [
   {
    "id": "pl_1796301098847_oxyo",
@@ -192,12 +192,12 @@
    ],
    "name": "Сергеевка",
    "category": "🏗️",
-   "color": "#2563eb",
+   "color": "#16a34a",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796297883934,
-   "updatedAt": 1796297883934
+   "updatedAt": 1796301108647
   },
   {
    "id": "pl_1796297856171_ha2u",
