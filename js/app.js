@@ -400,10 +400,12 @@
       layer.on('dragend', async () => {
         const pos = layer.getLatLng();
         place.latlng = { lat: pos.lat, lng: pos.lng };
+        place.updatedAt = Date.now();
         await window.NikopolDB.savePlace(place);
         layer.setPopupContent(buildPopupHtml(place));
         renderSidebarList();
         showToast('Координаты точки обновлены');
+        scheduleAutoPublish();
       });
     } else if (place.type === 'polygon' || place.type === 'rectangle') {
       const pts = place.latlngs.map((pt) => [pt.lat, pt.lng]);
@@ -640,6 +642,7 @@
     if (selectedPlaceId === id) selectedPlaceId = null;
     renderSidebarList();
     showToast('Место удалено');
+    scheduleAutoPublish();
   }
 
   // ==================== ИНСТРУМЕНТЫ РИСОВАНИЯ НА КАРТЕ ====================
@@ -1184,6 +1187,7 @@
     const layer = leafletLayersById.get(placeObj.id);
     if (layer) layer.openPopup();
     showToast(isEditing ? 'Изменения сохранены' : 'Место добавлено на карту');
+    scheduleAutoPublish();
   });
 
   el.btnCloseModal.addEventListener('click', closeModal);
@@ -1498,6 +1502,7 @@
       rebuildAllMapLayers();
       renderSidebarList();
       showToast(`Загружено объектов: ${incoming.length}`);
+      scheduleAutoPublish();
     } catch {
       showToast('Не удалось прочитать JSON-файл');
     } finally {
@@ -1515,6 +1520,7 @@
     rebuildAllMapLayers();
     renderSidebarList();
     showToast('Карта очищена');
+    scheduleAutoPublish();
   });
 
   // ==================== НАСТРОЙКИ UI И СТАРТОВЫЕ ПРИМЕРЫ ====================
@@ -1658,16 +1664,77 @@
     elPublishStatus.textContent = text;
   }
 
-  async function publishToEveryone() {
+  const PUB_IDS_KEY = 'nikopol_map_last_published_ids_v1';
+  let publishTimer = null;
+  let isPublishing = false;
+
+  function getPrevPublishedIds() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(PUB_IDS_KEY) || '[]'));
+    } catch {
+      return new Set();
+    }
+  }
+
+  function setPrevPublishedIds(ids) {
+    try {
+      localStorage.setItem(PUB_IDS_KEY, JSON.stringify(Array.from(ids)));
+    } catch {}
+  }
+
+  /**
+   * Сливает общую карту с локальной:
+   * — убирает то, что другие удалили из общей карты,
+   * — добавляет/обновляет чужие метки,
+   * — сохраняет свои ещё не опубликованные метки.
+   */
+  async function syncWithRemote(remoteList) {
+    const prevPubIds = getPrevPublishedIds();
+    const nowPubIds = new Set(remoteList.map((p) => p.id));
+    const removed = places.filter((p) => prevPubIds.has(p.id) && !nowPubIds.has(p.id));
+    for (const r of removed) await window.NikopolDB.deletePlace(r.id);
+    const kept = places.filter((p) => !removed.includes(p));
+    const merged = mergePublished(kept, remoteList);
+    setPrevPublishedIds(nowPubIds);
+
+    const before = JSON.stringify(places.map((p) => [p.id, p.updatedAt || p.createdAt]));
+    const after = JSON.stringify(merged.map((p) => [p.id, p.updatedAt || p.createdAt]));
+    places = merged;
+    if (before !== after) {
+      await window.NikopolDB.saveManyPlaces(places);
+      rebuildAllMapLayers();
+      renderSidebarList();
+      return true;
+    }
+    return false;
+  }
+
+  function scheduleAutoPublish() {
+    if (!localStorage.getItem(GH_TOKEN_KEY)) {
+      setPublishStatus('Метка сохранена у вас. Нажмите «Опубликовать», чтобы её увидели все.');
+      return;
+    }
+    clearTimeout(publishTimer);
+    publishTimer = setTimeout(() => publishToEveryone(true), 1200);
+  }
+
+  async function publishToEveryone(silent = false) {
+    if (isPublishing) {
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(() => publishToEveryone(silent), 1500);
+      return;
+    }
     let token = localStorage.getItem(GH_TOKEN_KEY);
     if (!token) {
+      if (silent) return;
       token = prompt(
-        'Публиковать может только владелец карты.\n\nВставьте GitHub-токен с доступом к репозиторию nikopol-map (Contents: Read and write).\nОн сохранится только в этом браузере.'
+        'Для публикации нужен GitHub-токен с доступом к репозиторию nikopol-map (Contents: Read and write).\nОн сохранится только в этом браузере, дальше метки будут публиковаться автоматически.'
       );
       if (!token) return;
       token = token.trim();
     }
 
+    isPublishing = true;
     elPublishBtn.disabled = true;
     setPublishStatus('Публикация...');
     const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_DATA_PATH}`;
@@ -1677,45 +1744,68 @@
     };
 
     try {
-      // Узнаём sha текущего файла (если он уже есть)
-      let sha;
-      const getRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}&t=${Date.now()}`, {
-        headers: { ...headers, Accept: 'application/vnd.github.object' },
-        cache: 'no-store'
-      });
-      if (getRes.status === 401) throw new Error('auth:401');
-      if (getRes.ok) {
-        const info = await getRes.json();
-        sha = info.sha;
-      }
+      for (let attempt = 0; attempt < 3; attempt++) {
+        // 1. Берём самую свежую версию общей карты прямо из репозитория
+        let sha;
+        const getRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}&t=${Date.now()}`, {
+          headers: { ...headers, Accept: 'application/vnd.github.object' },
+          cache: 'no-store'
+        });
+        if (getRes.status === 401) throw new Error('auth:401');
+        if (getRes.ok) {
+          const info = await getRes.json();
+          sha = info.sha;
+          const rawRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}&t=${Date.now()}`, {
+            headers: { ...headers, Accept: 'application/vnd.github.raw+json' },
+            cache: 'no-store'
+          });
+          if (rawRes.ok) {
+            try {
+              const data = await rawRes.json();
+              const remote = Array.isArray(data) ? data : data.places || [];
+              // 2. Сливаем чужие свежие метки со своими, чтобы никого не затереть
+              await syncWithRemote(remote);
+            } catch {}
+          }
+        }
 
-      const payload = JSON.stringify({ updatedAt: new Date().toISOString(), places }, null, 1);
-      const sizeMb = new Blob([payload]).size / 1024 / 1024;
-      if (sizeMb > 45) {
-        throw new Error(`Слишком много фото (${sizeMb.toFixed(1)} МБ). Удалите часть фото — лимит около 45 МБ.`);
-      }
+        const payload = JSON.stringify({ updatedAt: new Date().toISOString(), places }, null, 1);
+        const sizeMb = new Blob([payload]).size / 1024 / 1024;
+        if (sizeMb > 45) {
+          throw new Error(`Слишком много фото (${sizeMb.toFixed(1)} МБ). Удалите часть фото: лимит около 45 МБ.`);
+        }
 
-      const putRes = await fetch(apiUrl, {
-        method: 'PUT',
-        headers: { ...headers, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `Обновление карты: ${places.length} объектов`,
-          content: utf8ToBase64(payload),
-          branch: GH_BRANCH,
-          ...(sha ? { sha } : {})
-        })
-      });
-      if (putRes.status === 401 || putRes.status === 403 || putRes.status === 404) {
-        throw new Error('auth:' + putRes.status);
-      }
-      if (!putRes.ok) {
-        const errText = await putRes.text();
-        throw new Error(`GitHub ответил ${putRes.status}: ${errText.slice(0, 160)}`);
-      }
+        // 3. Записываем объединённую карту
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: { ...headers, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: `Обновление карты: ${places.length} объектов`,
+            content: utf8ToBase64(payload),
+            branch: GH_BRANCH,
+            ...(sha ? { sha } : {})
+          })
+        });
+        if (putRes.status === 409 || putRes.status === 422) {
+          // Кто-то опубликовал одновременно с нами: пробуем ещё раз с новой версией
+          continue;
+        }
+        if (putRes.status === 401 || putRes.status === 403 || putRes.status === 404) {
+          throw new Error('auth:' + putRes.status);
+        }
+        if (!putRes.ok) {
+          const errText = await putRes.text();
+          throw new Error(`GitHub ответил ${putRes.status}: ${errText.slice(0, 160)}`);
+        }
 
-      localStorage.setItem(GH_TOKEN_KEY, token);
-      setPublishStatus(`Опубликовано: ${places.length} объектов. Посетители увидят изменения через ~1 минуту.`);
-      showToast('Карта опубликована для всех!');
+        localStorage.setItem(GH_TOKEN_KEY, token);
+        setPrevPublishedIds(new Set(places.map((p) => p.id)));
+        setPublishStatus(`Опубликовано: ${places.length} объектов. У других появится в течение минуты.`);
+        if (!silent) showToast('Карта опубликована для всех!');
+        else showToast('Опубликовано для всех');
+        return;
+      }
+      throw new Error('Не удалось опубликовать: слишком много одновременных изменений, попробуйте ещё раз');
     } catch (err) {
       if (String(err.message).startsWith('auth')) {
         const code = err.message.split(':')[1];
@@ -1734,41 +1824,41 @@
         showToast(err.message || 'Ошибка публикации');
       }
     } finally {
+      isPublishing = false;
       elPublishBtn.disabled = false;
     }
   }
 
-  elPublishBtn.addEventListener('click', publishToEveryone);
+  elPublishBtn.addEventListener('click', () => publishToEveryone(false));
+
+  // Автообновление: подтягиваем чужие метки каждые 30 секунд
+  async function pollRemote() {
+    if (isPublishing || document.hidden) return;
+    if (!el.modalOverlay.classList.contains('hidden')) return;
+    if (activeTool !== 'pan') return;
+    const remote = await fetchPublishedPlaces();
+    if (remote && remote.length > 0) {
+      const changed = await syncWithRemote(remote);
+      if (changed) showToast('Карта обновлена: появились новые метки');
+    }
+  }
 
   async function init() {
     loadUiSettings();
     applyUiSettings();
     setBaseLayer(uiSettings.baseLayer || 'voyager');
 
-    const localPlaces = await window.NikopolDB.getAllPlaces();
+    places = await window.NikopolDB.getAllPlaces();
     const published = await fetchPublishedPlaces();
 
     if (published && published.length > 0) {
-      // Убираем у себя то, что владелец удалил из общей карты
-      const PUB_IDS_KEY = 'nikopol_map_last_published_ids_v1';
-      let prevPubIds = new Set();
-      try {
-        prevPubIds = new Set(JSON.parse(localStorage.getItem(PUB_IDS_KEY) || '[]'));
-      } catch {}
-      const nowPubIds = new Set(published.map((p) => p.id));
-      const removed = localPlaces.filter((p) => prevPubIds.has(p.id) && !nowPubIds.has(p.id));
-      for (const r of removed) await window.NikopolDB.deletePlace(r.id);
-      const keptLocal = localPlaces.filter((p) => !removed.includes(p));
-      try {
-        localStorage.setItem(PUB_IDS_KEY, JSON.stringify(Array.from(nowPubIds)));
-      } catch {}
-
-      places = mergePublished(keptLocal, published);
-      await window.NikopolDB.saveManyPlaces(places);
-      setPublishStatus(`Общая карта: ${published.length} объектов видны всем`);
+      await syncWithRemote(published);
+      setPublishStatus(
+        localStorage.getItem(GH_TOKEN_KEY)
+          ? `Общая карта: ${published.length} объектов. Ваши метки публикуются автоматически.`
+          : `Общая карта: ${published.length} объектов. Карта обновляется сама.`
+      );
     } else {
-      places = localPlaces;
-      // При самом первом открытии добавим 3 наглядных примера по Никополю
       if (places.length === 0 && !localStorage.getItem(SEEDED_FLAG_KEY)) {
         const demos = getStarterPlaces();
         await window.NikopolDB.saveManyPlaces(demos);
@@ -1780,6 +1870,10 @@
 
     rebuildAllMapLayers();
     renderSidebarList();
+    setInterval(pollRemote, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) pollRemote();
+    });
   }
 
   init();
