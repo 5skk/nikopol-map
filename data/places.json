@@ -1,22 +1,6 @@
 {
- "updatedAt": "2026-12-03T10:59:15.476Z",
+ "updatedAt": "2026-12-03T10:59:19.976Z",
  "places": [
-  {
-   "id": "pl_1796295545866_daeu",
-   "type": "marker",
-   "latlng": {
-    "lat": 47.57667046804911,
-    "lng": 34.395264387130744
-   },
-   "name": "енгнегн",
-   "category": "📍",
-   "color": "#2563eb",
-   "fillOpacity": 0.25,
-   "description": "",
-   "photos": [],
-   "createdAt": 1796295545866,
-   "updatedAt": 1796295545866
-  },
   {
    "id": "pl_1796295158466_yho6",
    "type": "marker",
