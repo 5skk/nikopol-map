@@ -1,6 +1,6 @@
 {
- "version": 16,
- "updatedAt": "2026-12-03T12:57:57.611Z",
+ "version": 17,
+ "updatedAt": "2026-12-03T12:58:01.273Z",
  "places": [
   {
    "id": "pl_1796302235908_ugtn",
@@ -877,12 +877,12 @@
    },
    "name": "Дудь",
    "category": "📍",
-   "color": "#2563eb",
+   "color": "#dc2626",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296517315,
-   "updatedAt": 1796296517315
+   "updatedAt": 1796302678651
   },
   {
    "id": "pl_1796296415092_egjy",
