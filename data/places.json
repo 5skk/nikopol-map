@@ -1,6 +1,6 @@
 {
- "version": 38,
- "updatedAt": "2026-12-03T15:10:43.206Z",
+ "version": 39,
+ "updatedAt": "2026-12-03T15:10:58.809Z",
  "places": [
   {
    "id": "pl_1796310640573_faqo",
@@ -59,14 +59,14 @@
      "lng": 34.437675476074226
     }
    ],
-   "name": "Район Новопаловки",
+   "name": "Район Новопавловки",
    "category": "🏗️",
    "color": "#2563eb",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796310640573,
-   "updatedAt": 1796310640573
+   "updatedAt": 1796310656566
   },
   {
    "id": "pl_1796310598995_psiw",
