@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T11:17:45.244Z",
+ "updatedAt": "2026-12-03T11:17:56.487Z",
  "places": [
   {
    "id": "pl_1796296662819_5clk",
@@ -456,14 +456,14 @@
      "lng": 34.3949317932129
     }
    ],
-   "name": "крыстал",
+   "name": "кристал",
    "category": "🏗️",
    "color": "#2563eb",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296207727,
-   "updatedAt": 1796296207727
+   "updatedAt": 1796296674275
   },
   {
    "id": "pl_1796296203058_z6x3",
