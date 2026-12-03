@@ -1,6 +1,6 @@
 {
- "version": 27,
- "updatedAt": "2026-12-03T13:01:08.406Z",
+ "version": 28,
+ "updatedAt": "2026-12-03T13:01:24.227Z",
  "places": [
   {
    "id": "pl_1796302829835_81d1",
@@ -725,12 +725,12 @@
    },
    "name": "Пушка",
    "category": "📍",
-   "color": "#ea580c",
+   "color": "#ca8a04",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296662819,
-   "updatedAt": 1796302792506
+   "updatedAt": 1796302881854
   },
   {
    "id": "pl_1796296626542_3rg9",
