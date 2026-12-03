@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T12:31:51.068Z",
+ "updatedAt": "2026-12-03T12:31:59.901Z",
  "places": [
   {
    "id": "pl_1796301098847_oxyo",
@@ -24,12 +24,12 @@
    ],
    "name": "Запорожское",
    "category": "🏗️",
-   "color": "#2563eb",
+   "color": "#16a34a",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796301098847,
-   "updatedAt": 1796301098847
+   "updatedAt": 1796301117688
   },
   {
    "id": "pl_1796301013586_lxwq",
