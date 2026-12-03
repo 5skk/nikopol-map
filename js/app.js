@@ -14,6 +14,8 @@
   let activeFilter = 'all';
   let searchFilterQuery = '';
   let activeTool = 'pan';
+  let movingPlaceId = null;
+  let draggingMarkerId = null;
 
   // Настройки отображения
   let uiSettings = {
@@ -359,6 +361,14 @@
       : '';
 
     const metrics = getPlaceMetricsText(place);
+    const moveBtnHtml =
+      place.type === 'marker'
+        ? `<button type="button" class="popup-btn" data-action="move-place" data-id="${place.id}" title="Переместить точку на карте">✥ Перенести</button>`
+        : '';
+    const moveHintHtml =
+      place.type === 'marker'
+        ? `<div class="popup-move-hint">Точка выбрана — можно перетащить её мышкой или нажать «Перенести»</div>`
+        : '';
 
     return `
       <div class="popup-card">
@@ -370,14 +380,70 @@
           </h3>
           ${descHtml}
           <div class="popup-metrics">${escapeHtml(getShapeTypeLabel(place.type))} • ${escapeHtml(metrics)}</div>
+          ${moveHintHtml}
           <div class="popup-actions">
             <button type="button" class="popup-btn primary" data-action="edit-place" data-id="${place.id}">✏️ Изменить / Фото</button>
+            ${moveBtnHtml}
             <a class="popup-btn" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" title="Открыть в Google Maps">G-Maps ↗</a>
             <button type="button" class="popup-btn danger" data-action="delete-place" data-id="${place.id}" title="Удалить">🗑</button>
           </div>
         </div>
       </div>
     `;
+  }
+
+  function enableMarkerDragging(layer) {
+    if (!layer || !layer.dragging) return;
+    layer.dragging.enable();
+    const iconEl = layer.getElement && layer.getElement();
+    if (iconEl) iconEl.classList.add('marker-movable');
+  }
+
+  function disableMarkerDragging(layer) {
+    if (!layer || !layer.dragging) return;
+    layer.dragging.disable();
+    const iconEl = layer.getElement && layer.getElement();
+    if (iconEl) iconEl.classList.remove('marker-movable');
+  }
+
+  function startMovingMarker(place) {
+    stopMovingMarker();
+    if (!place || place.type !== 'marker') return;
+    const layer = leafletLayersById.get(place.id);
+    if (!layer) return;
+
+    movingPlaceId = place.id;
+    map.closePopup();
+    enableMarkerDragging(layer);
+    el.mapContainer.classList.add('crosshair-cursor');
+    el.drawingBanner.classList.remove('hidden');
+    el.btnFinishShape.classList.add('hidden');
+    el.btnUndoVertex.classList.add('hidden');
+    el.drawingBannerText.textContent = `Перетащите «${place.name}» или кликните в новое место на карте`;
+  }
+
+  function stopMovingMarker() {
+    if (!movingPlaceId) return;
+    const prevLayer = leafletLayersById.get(movingPlaceId);
+    movingPlaceId = null;
+    if (prevLayer && draggingMarkerId !== prevLayer._placeId) {
+      disableMarkerDragging(prevLayer);
+    }
+    if (activeTool === 'pan') {
+      el.mapContainer.classList.remove('crosshair-cursor');
+      el.drawingBanner.classList.add('hidden');
+    }
+  }
+
+  async function moveMarkerToLatLng(place, layer, pos) {
+    place.latlng = { lat: pos.lat, lng: pos.lng };
+    place.updatedAt = Date.now();
+    layer.setLatLng(pos);
+    await window.NikopolDB.savePlace(place);
+    layer.setPopupContent(buildPopupHtml(place));
+    renderSidebarList();
+    showToast('Местоположение точки обновлено');
+    scheduleAutoPublish();
   }
 
   function renderPlaceOnMap(place) {
@@ -393,19 +459,22 @@
     let layer = null;
 
     if (place.type === 'marker') {
+      // По умолчанию точки закреплены, чтобы случайно не двигались при прокрутке карты
       layer = L.marker([place.latlng.lat, place.latlng.lng], {
         icon: buildMarkerIcon(place),
-        draggable: true
+        draggable: false
+      });
+      layer.on('dragstart', () => {
+        draggingMarkerId = place.id;
       });
       layer.on('dragend', async () => {
         const pos = layer.getLatLng();
-        place.latlng = { lat: pos.lat, lng: pos.lng };
-        place.updatedAt = Date.now();
-        await window.NikopolDB.savePlace(place);
-        layer.setPopupContent(buildPopupHtml(place));
-        renderSidebarList();
-        showToast('Координаты точки обновлены');
-        scheduleAutoPublish();
+        draggingMarkerId = null;
+        if (movingPlaceId === place.id) {
+          stopMovingMarker();
+        }
+        disableMarkerDragging(layer);
+        await moveMarkerToLatLng(place, layer, pos);
       });
     } else if (place.type === 'polygon' || place.type === 'rectangle') {
       const pts = place.latlngs.map((pt) => [pt.lat, pt.lng]);
@@ -434,6 +503,9 @@
 
     if (!layer) return;
 
+    layer._placeId = place.id;
+    layer._placeType = place.type;
+
     // Подпись на карте
     const labelPrefix = place.photos && place.photos.length > 0 && !uiSettings.photoPins ? '📷 ' : '';
     layer.bindTooltip(`${labelPrefix}${place.name}`, {
@@ -444,11 +516,21 @@
 
     // Всплывающая карточка
     layer.bindPopup(() => buildPopupHtml(place), {
-      maxWidth: 300,
+      maxWidth: 320,
       minWidth: 280
     });
 
     layer.on('click', (e) => {
+      if (movingPlaceId) {
+        L.DomEvent.stopPropagation(e);
+        const movingPlace = places.find((p) => p.id === movingPlaceId);
+        const movingLayer = leafletLayersById.get(movingPlaceId);
+        if (movingPlace && movingLayer && movingPlace.id !== place.id) {
+          stopMovingMarker();
+          moveMarkerToLatLng(movingPlace, movingLayer, e.latlng);
+        }
+        return;
+      }
       if (activeTool !== 'pan') {
         // Если мы сейчас рисуем новую фигуру — не открываем попап чужой фигуры
         L.DomEvent.stopPropagation(e);
@@ -461,6 +543,10 @@
 
     placesLayerGroup.addLayer(layer);
     leafletLayersById.set(place.id, layer);
+
+    if (place.type === 'marker' && movingPlaceId === place.id) {
+      enableMarkerDragging(layer);
+    }
   }
 
   function rebuildAllMapLayers() {
@@ -471,8 +557,13 @@
     }
   }
 
-  // Делегирование кликов внутри открытого Leaflet Popup
+  // Делегирование кликов внутри открытого Leaflet Popup + разблокировка перетаскивания только для нажатой точки
   map.on('popupopen', (e) => {
+    const source = e.popup && e.popup._source;
+    if (source && source._placeType === 'marker') {
+      enableMarkerDragging(source);
+    }
+
     const popupEl = e.popup.getElement();
     if (!popupEl) return;
     popupEl.onclick = (ev) => {
@@ -486,6 +577,8 @@
       if (action === 'edit-place') {
         map.closePopup();
         openEditModal(place);
+      } else if (action === 'move-place') {
+        startMovingMarker(place);
       } else if (action === 'delete-place') {
         if (confirm(`Удалить «${place.name}»?`)) {
           removePlaceById(place.id);
@@ -495,6 +588,18 @@
         openLightbox(place.photos || [], idx, place.name);
       }
     };
+  });
+
+  map.on('popupclose', (e) => {
+    const source = e.popup && e.popup._source;
+    if (
+      source &&
+      source._placeType === 'marker' &&
+      draggingMarkerId !== source._placeId &&
+      movingPlaceId !== source._placeId
+    ) {
+      disableMarkerDragging(source);
+    }
   });
 
   // ==================== СПИСОК МЕСТ В БОКОВОЙ ПАНЕЛИ ====================
@@ -647,6 +752,7 @@
 
   // ==================== ИНСТРУМЕНТЫ РИСОВАНИЯ НА КАРТЕ ====================
   function setActiveTool(tool) {
+    stopMovingMarker();
     cancelCurrentDrawing();
     activeTool = tool;
 
@@ -821,6 +927,15 @@
 
   map.on('click', (e) => {
     hideContextMenu();
+    if (movingPlaceId) {
+      const movingPlace = places.find((p) => p.id === movingPlaceId);
+      const movingLayer = leafletLayersById.get(movingPlaceId);
+      stopMovingMarker();
+      if (movingPlace && movingLayer) {
+        moveMarkerToLatLng(movingPlace, movingLayer, e.latlng);
+      }
+      return;
+    }
     if (activeTool === 'pan') return;
     handleMapDrawClick(e.latlng);
   });
@@ -889,7 +1004,10 @@
     const minPts = activeTool === 'polygon' ? 3 : 2;
     el.btnFinishShape.classList.toggle('hidden', drawState.points.length < minPts);
   });
-  el.btnCancelDrawing.addEventListener('click', () => setActiveTool('pan'));
+  el.btnCancelDrawing.addEventListener('click', () => {
+    if (movingPlaceId) stopMovingMarker();
+    else setActiveTool('pan');
+  });
 
   // Панель инструментов
   document.querySelectorAll('.tool-btn').forEach((btn) => {
@@ -1265,7 +1383,8 @@
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
 
     if (e.key === 'Escape') {
-      setActiveTool('pan');
+      if (movingPlaceId) stopMovingMarker();
+      else setActiveTool('pan');
     } else if (e.key === 'Enter' && (activeTool === 'polygon' || activeTool === 'polyline')) {
       finishMultiPointDrawing();
     } else if (e.key === '1') setActiveTool('marker');
@@ -2028,6 +2147,7 @@
   // Автообновление: проверяем SHA файла и подтягиваем новые метки друга без удаления своих
   async function pollRemote() {
     if (isPublishing || document.hidden) return;
+    if (movingPlaceId || draggingMarkerId) return;
     if (!el.modalOverlay.classList.contains('hidden')) return;
     if (activeTool !== 'pan') return;
 
