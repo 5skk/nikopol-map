@@ -1,6 +1,6 @@
 {
- "version": 15,
- "updatedAt": "2026-12-03T12:57:44.436Z",
+ "version": 16,
+ "updatedAt": "2026-12-03T12:57:57.611Z",
  "places": [
   {
    "id": "pl_1796302235908_ugtn",
@@ -1261,12 +1261,12 @@
    },
    "name": "Ин100грамм",
    "category": "📍",
-   "color": "#dc2626",
+   "color": "#2563eb",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296024296,
-   "updatedAt": 1796296049784
+   "updatedAt": 1796302675459
   },
   {
    "id": "pl_1796295997384_7ldj",
