@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T10:47:46.876Z",
+ "updatedAt": "2026-12-03T10:53:54.133Z",
  "places": [
+  {
+   "id": "pl_1796295117488_7wbx",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57908780576332,
+    "lng": 34.41021233797074
+   },
+   "name": "дом",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796295117488,
+   "updatedAt": 1796295117488
+  },
   {
    "id": "demo_nikopol_center",
    "type": "marker",
