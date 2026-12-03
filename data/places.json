@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:16:15.441Z",
+ "updatedAt": "2026-12-03T11:16:50.647Z",
  "places": [
+  {
+   "id": "pl_1796296608192_kpt8",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57482301122113,
+    "lng": 34.40740406513215
+   },
+   "name": "Ведмежатко",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296608192,
+   "updatedAt": 1796296608192
+  },
   {
    "id": "pl_1796296542852_c9dr",
    "type": "polygon",
