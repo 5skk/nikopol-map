@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:47:40.445Z",
+ "updatedAt": "2026-12-03T11:48:01.510Z",
  "places": [
+  {
+   "id": "pl_1796298478847_xq2h",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.65685703528207,
+    "lng": 34.11524713039399
+   },
+   "name": "Маленькое АТБ",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796298478847,
+   "updatedAt": 1796298478847
+  },
   {
    "id": "pl_1796298457970_a9z8",
    "type": "polygon",
