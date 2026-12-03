@@ -15,6 +15,7 @@
   let searchFilterQuery = '';
   let activeTool = 'pan';
   let movingPlaceId = null;
+  let movingOriginalLatLng = null;
   let draggingMarkerId = null;
 
   // Настройки отображения
@@ -407,32 +408,61 @@
   }
 
   function startMovingMarker(place) {
-    stopMovingMarker();
+    cancelMovingMarker();
     if (!place || place.type !== 'marker') return;
     const layer = leafletLayersById.get(place.id);
     if (!layer) return;
 
     movingPlaceId = place.id;
+    movingOriginalLatLng = { lat: place.latlng.lat, lng: place.latlng.lng };
     map.closePopup();
+    if (map.dragging && !map.dragging.enabled()) map.dragging.enable();
     enableMarkerDragging(layer);
-    el.mapContainer.classList.add('crosshair-cursor');
+    el.mapContainer.classList.remove('crosshair-cursor');
     el.drawingBanner.classList.remove('hidden');
-    el.btnFinishShape.classList.add('hidden');
+    el.btnFinishShape.textContent = '✓ Сохранить место';
+    el.btnFinishShape.classList.remove('hidden');
     el.btnUndoVertex.classList.add('hidden');
-    el.drawingBannerText.textContent = `Перетащите «${place.name}» или кликните в новое место на карте`;
+    el.drawingBannerText.textContent = `Перенос «${place.name}»: двигайте карту, перетащите точку или кликните новое место`;
   }
 
-  function stopMovingMarker() {
-    if (!movingPlaceId) return;
-    const prevLayer = leafletLayersById.get(movingPlaceId);
+  function finishMovingCleanup() {
+    const id = movingPlaceId;
     movingPlaceId = null;
-    if (prevLayer && draggingMarkerId !== prevLayer._placeId) {
-      disableMarkerDragging(prevLayer);
+    movingOriginalLatLng = null;
+    if (id) {
+      const prevLayer = leafletLayersById.get(id);
+      if (prevLayer && draggingMarkerId !== id) {
+        setTimeout(() => disableMarkerDragging(prevLayer), 0);
+      }
     }
+    if (map.dragging && !map.dragging.enabled()) map.dragging.enable();
+    el.btnFinishShape.textContent = 'Завершить';
     if (activeTool === 'pan') {
       el.mapContainer.classList.remove('crosshair-cursor');
       el.drawingBanner.classList.add('hidden');
+      el.btnFinishShape.classList.add('hidden');
     }
+  }
+
+  async function confirmMovingMarker() {
+    if (!movingPlaceId) return;
+    const place = places.find((p) => p.id === movingPlaceId);
+    const layer = leafletLayersById.get(movingPlaceId);
+    const pos = layer ? layer.getLatLng() : null;
+    finishMovingCleanup();
+    if (place && layer && pos) {
+      await moveMarkerToLatLng(place, layer, pos);
+    }
+  }
+
+  function cancelMovingMarker() {
+    if (!movingPlaceId) return;
+    const layer = leafletLayersById.get(movingPlaceId);
+    if (layer && movingOriginalLatLng) {
+      layer.setLatLng([movingOriginalLatLng.lat, movingOriginalLatLng.lng]);
+    }
+    finishMovingCleanup();
   }
 
   async function moveMarkerToLatLng(place, layer, pos) {
@@ -459,10 +489,13 @@
     let layer = null;
 
     if (place.type === 'marker') {
-      // По умолчанию точки закреплены, чтобы случайно не двигались при прокрутке карты
+      // По умолчанию точки закреплены; при переносе включён autoPan для прокрутки карты у краёв
       layer = L.marker([place.latlng.lat, place.latlng.lng], {
         icon: buildMarkerIcon(place),
-        draggable: false
+        draggable: false,
+        autoPan: true,
+        autoPanPadding: [80, 80],
+        autoPanSpeed: 15
       });
       layer.on('dragstart', () => {
         draggingMarkerId = place.id;
@@ -470,10 +503,15 @@
       layer.on('dragend', async () => {
         const pos = layer.getLatLng();
         draggingMarkerId = null;
+        if (map.dragging && !map.dragging.enabled()) map.dragging.enable();
         if (movingPlaceId === place.id) {
-          stopMovingMarker();
+          // В режиме «Перенести» оставляем точку разблокированной, чтобы можно было ещё подвинуть карту и подправить
+          return;
         }
-        disableMarkerDragging(layer);
+        setTimeout(() => {
+          disableMarkerDragging(layer);
+          if (map.dragging && !map.dragging.enabled()) map.dragging.enable();
+        }, 0);
         await moveMarkerToLatLng(place, layer, pos);
       });
     } else if (place.type === 'polygon' || place.type === 'rectangle') {
@@ -523,11 +561,9 @@
     layer.on('click', (e) => {
       if (movingPlaceId) {
         L.DomEvent.stopPropagation(e);
-        const movingPlace = places.find((p) => p.id === movingPlaceId);
         const movingLayer = leafletLayersById.get(movingPlaceId);
-        if (movingPlace && movingLayer && movingPlace.id !== place.id) {
-          stopMovingMarker();
-          moveMarkerToLatLng(movingPlace, movingLayer, e.latlng);
+        if (movingLayer && movingPlaceId !== place.id) {
+          movingLayer.setLatLng(e.latlng);
         }
         return;
       }
@@ -752,9 +788,10 @@
 
   // ==================== ИНСТРУМЕНТЫ РИСОВАНИЯ НА КАРТЕ ====================
   function setActiveTool(tool) {
-    stopMovingMarker();
+    cancelMovingMarker();
     cancelCurrentDrawing();
     activeTool = tool;
+    el.btnFinishShape.textContent = 'Завершить';
 
     document.querySelectorAll('.tool-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tool === tool);
@@ -928,11 +965,9 @@
   map.on('click', (e) => {
     hideContextMenu();
     if (movingPlaceId) {
-      const movingPlace = places.find((p) => p.id === movingPlaceId);
       const movingLayer = leafletLayersById.get(movingPlaceId);
-      stopMovingMarker();
-      if (movingPlace && movingLayer) {
-        moveMarkerToLatLng(movingPlace, movingLayer, e.latlng);
+      if (movingLayer) {
+        movingLayer.setLatLng(e.latlng);
       }
       return;
     }
@@ -993,7 +1028,10 @@
   });
 
   // Кнопки на баннере рисования
-  el.btnFinishShape.addEventListener('click', finishMultiPointDrawing);
+  el.btnFinishShape.addEventListener('click', () => {
+    if (movingPlaceId) confirmMovingMarker();
+    else finishMultiPointDrawing();
+  });
   el.btnUndoVertex.addEventListener('click', () => {
     if (drawState.points.length === 0) return;
     drawState.points.pop();
@@ -1005,7 +1043,7 @@
     el.btnFinishShape.classList.toggle('hidden', drawState.points.length < minPts);
   });
   el.btnCancelDrawing.addEventListener('click', () => {
-    if (movingPlaceId) stopMovingMarker();
+    if (movingPlaceId) cancelMovingMarker();
     else setActiveTool('pan');
   });
 
@@ -1383,8 +1421,10 @@
     if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
 
     if (e.key === 'Escape') {
-      if (movingPlaceId) stopMovingMarker();
+      if (movingPlaceId) cancelMovingMarker();
       else setActiveTool('pan');
+    } else if (e.key === 'Enter' && movingPlaceId) {
+      confirmMovingMarker();
     } else if (e.key === 'Enter' && (activeTool === 'polygon' || activeTool === 'polyline')) {
       finishMultiPointDrawing();
     } else if (e.key === '1') setActiveTool('marker');
