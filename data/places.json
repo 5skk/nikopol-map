@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:11:51.831Z",
+ "updatedAt": "2026-12-03T11:12:07.403Z",
  "places": [
+  {
+   "id": "pl_1796296324959_73wr",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.578962960964866,
+    "lng": 34.39244002103806
+   },
+   "name": "ЗЕлень",
+   "category": "📍",
+   "color": "#db2777",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296324959,
+   "updatedAt": 1796296324959
+  },
   {
    "id": "pl_1796296295439_an3k",
    "type": "polyline",
