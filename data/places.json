@@ -1,6 +1,6 @@
 {
- "version": 20,
- "updatedAt": "2026-12-03T12:59:09.474Z",
+ "version": 21,
+ "updatedAt": "2026-12-03T12:59:25.034Z",
  "places": [
   {
    "id": "pl_1796302235908_ugtn",
@@ -1481,12 +1481,12 @@
    },
    "name": "Мемонов",
    "category": "📍",
-   "color": "#2563eb",
+   "color": "#dc2626",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796295117488,
-   "updatedAt": 1796295877088
+   "updatedAt": 1796302762904
   },
   {
    "id": "pl_1796295060354_mwd8",
