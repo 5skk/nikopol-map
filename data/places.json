@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:26:46.869Z",
+ "updatedAt": "2026-12-03T11:27:16.754Z",
  "places": [
+  {
+   "id": "pl_1796297234153_y1gu",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.568255959812944,
+    "lng": 34.3910962343216
+   },
+   "name": "горисполком",
+   "category": "📍",
+   "color": "#16a34a",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796297234153,
+   "updatedAt": 1796297234153
+  },
   {
    "id": "pl_1796297192911_0p5t",
    "type": "polygon",
