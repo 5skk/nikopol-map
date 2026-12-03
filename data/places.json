@@ -1,6 +1,6 @@
 {
- "version": 17,
- "updatedAt": "2026-12-03T12:58:01.273Z",
+ "version": 18,
+ "updatedAt": "2026-12-03T12:58:44.618Z",
  "places": [
   {
    "id": "pl_1796302235908_ugtn",
@@ -815,12 +815,12 @@
    },
    "name": "Ведмежатко",
    "category": "📍",
-   "color": "#2563eb",
+   "color": "#16a34a",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296608192,
-   "updatedAt": 1796296608192
+   "updatedAt": 1796302722502
   },
   {
    "id": "pl_1796296542852_c9dr",
