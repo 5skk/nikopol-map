@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:17:13.430Z",
+ "updatedAt": "2026-12-03T11:17:45.244Z",
  "places": [
+  {
+   "id": "pl_1796296662819_5clk",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.5542885114792,
+    "lng": 34.40829724073411
+   },
+   "name": "Пушка",
+   "category": "📍",
+   "color": "#2563eb",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296662819,
+   "updatedAt": 1796296662819
+  },
   {
    "id": "pl_1796296626542_3rg9",
    "type": "polyline",
