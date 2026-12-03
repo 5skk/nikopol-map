@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Интерактивная карта Украины и Никополя — Места, зоны и фото</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -56,7 +56,7 @@
           <input
             id="geoSearchInput"
             type="text"
-            placeholder="Найти город, село, улицу Украины или координаты..."
+            placeholder="Найти точку, человека, район или город..."
           />
           <button type="button" id="btnClearGeoSearch" class="clear-input-btn hidden" title="Очистить">&times;</button>
           <button type="submit" class="geo-search-submit" title="Найти на карте">Найти</button>
@@ -88,20 +88,25 @@
             placeholder="Фильтр по моим точкам и подписям..."
           />
         </div>
-        <div class="filter-tabs" role="tablist">
+        <div class="filter-tabs filter-tabs-5" role="tablist">
           <button type="button" class="filter-tab active" data-filter="all">Все <span id="countAll" class="badge">0</span></button>
           <button type="button" class="filter-tab" data-filter="point">Точки <span id="countPoints" class="badge">0</span></button>
           <button type="button" class="filter-tab" data-filter="area">Зоны <span id="countAreas" class="badge">0</span></button>
-          <button type="button" class="filter-tab" data-filter="photo">С фото <span id="countPhotos" class="badge">0</span></button>
+          <button type="button" class="filter-tab" data-filter="photo">Фото <span id="countPhotos" class="badge">0</span></button>
+          <button type="button" class="filter-tab" data-filter="hidden" title="Скрытые только для вас объекты">Скрытые <span id="countHidden" class="badge">0</span></button>
         </div>
         <div class="display-toggles">
           <label class="toggle-option" title="Показывать текстовые подписи прямо на карте">
             <input type="checkbox" id="chkShowLabels" checked />
-            <span>Подписи на карте</span>
+            <span>Подписи</span>
           </label>
           <label class="toggle-option" title="Показывать круглые миниатюры фотографий вместо обычных меток">
             <input type="checkbox" id="chkPhotoPins" checked />
-            <span>Фото-маркеры</span>
+            <span>Фото-метки</span>
+          </label>
+          <label class="toggle-option" title="Сворачивать дворовые метки в кластер при отдалении карты">
+            <input type="checkbox" id="chkSmartZoom" checked />
+            <span>Умный зум</span>
           </label>
         </div>
       </div>
@@ -221,6 +226,52 @@
           </svg>
           <span>Документация</span>
         </button>
+      </div>
+
+      <!-- Фильтры слоёв, цветов и скрытых меток (правый верхний угол карты) -->
+      <div id="mapFiltersWidget" class="map-filters-widget">
+        <button type="button" id="btnToggleFiltersPanel" class="filters-toggle-btn" title="Фильтры по слоям, цветам и скрытым меткам">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+          <span>Слои и фильтры</span>
+          <span id="filtersActiveBadge" class="filters-active-badge hidden">0</span>
+        </button>
+
+        <div id="mapFiltersPanel" class="map-filters-panel hidden">
+          <div class="filters-panel-header">
+            <strong>Фильтры карты</strong>
+            <button type="button" id="btnCloseFiltersPanel" class="icon-btn small" title="Закрыть">&times;</button>
+          </div>
+
+          <!-- Быстрые пресеты -->
+          <div class="filter-presets">
+            <button type="button" class="preset-btn active" data-preset="all">Все слои</button>
+            <button type="button" class="preset-btn" data-preset="people">🔴 Только люди</button>
+            <button type="button" class="preset-btn" data-preset="districts">🔷 Только районы</button>
+            <button type="button" class="preset-btn" data-preset="no-routes">〰️ Скрыть маршруты</button>
+            <button type="button" class="preset-btn" data-preset="points-only">📍 Только точки</button>
+          </div>
+
+          <div class="filters-scroll-body">
+            <!-- Слои по регламенту -->
+            <div id="layerFiltersList" class="layer-filters-list"></div>
+
+            <!-- Индивидуально скрытые для себя метки -->
+            <div id="hiddenPlacesSection" class="hidden-places-section">
+              <div class="hidden-places-header">
+                <span>👁️ Скрытые для вас (<span id="panelHiddenCount">0</span>)</span>
+                <button type="button" id="btnUnhideAll" class="inline-docs-link hidden">Вернуть все</button>
+              </div>
+              <div id="panelHiddenList" class="panel-hidden-list"></div>
+            </div>
+          </div>
+
+          <div class="filters-panel-footer">
+            <button type="button" id="btnShowAllLayers" class="secondary-btn small-btn">Показать все</button>
+            <button type="button" id="btnHideAllLayers" class="secondary-btn small-btn">Скрыть все</button>
+          </div>
+        </div>
       </div>
 
       <!-- Подсказка активного режима рисования -->
@@ -509,7 +560,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/db.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/db.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>
