@@ -1,6 +1,22 @@
 {
- "updatedAt": "2026-12-03T11:13:26.507Z",
+ "updatedAt": "2026-12-03T11:13:37.616Z",
  "places": [
+  {
+   "id": "pl_1796296415092_egjy",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57789362593103,
+    "lng": 34.39691126346589
+   },
+   "name": "Эвсей",
+   "category": "📍",
+   "color": "#dc2626",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796296415092,
+   "updatedAt": 1796296415092
+  },
   {
    "id": "pl_1796296388679_3ypv",
    "type": "marker",
