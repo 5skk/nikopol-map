@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T11:12:40.374Z",
+ "updatedAt": "2026-12-03T11:12:49.444Z",
  "places": [
   {
    "id": "pl_1796296346066_0is8",
@@ -134,12 +134,12 @@
    ],
    "name": "путь мемонова №2",
    "category": "🏗️",
-   "color": "#dc2626",
+   "color": "#9333ea",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296295439,
-   "updatedAt": 1796296295439
+   "updatedAt": 1796296367035
   },
   {
    "id": "pl_1796296270111_3m7d",
