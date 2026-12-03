@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-03T11:03:58.207Z",
+ "updatedAt": "2026-12-03T11:04:24.903Z",
  "places": [
   {
    "id": "pl_1796295808026_k5ku",
@@ -150,7 +150,7 @@
    },
    "name": "варус",
    "category": "⭐",
-   "color": "#2563eb",
+   "color": "#16a34a",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [
@@ -161,7 +161,7 @@
     }
    ],
    "createdAt": 1796295008123,
-   "updatedAt": 1796295699207
+   "updatedAt": 1796295862224
   }
  ]
 }
