@@ -1,7 +1,23 @@
 {
- "version": 59,
- "updatedAt": "2026-12-05T08:24:34.173Z",
+ "version": 60,
+ "updatedAt": "2026-12-05T08:27:05.838Z",
  "places": [
+  {
+   "id": "pl_1796459223680_n52z",
+   "type": "marker",
+   "latlng": {
+    "lat": 47.57392504404673,
+    "lng": 34.395561441779144
+   },
+   "name": "Пивная Наливушка",
+   "category": "📍",
+   "color": "#16a34a",
+   "fillOpacity": 0.25,
+   "description": "",
+   "photos": [],
+   "createdAt": 1796459223680,
+   "updatedAt": 1796459223680
+  },
   {
    "id": "pl_1796459071944_5odk",
    "type": "polygon",
