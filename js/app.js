@@ -246,6 +246,7 @@
     brandTitle: document.getElementById('brandTitle'),
     brandSubtitle: document.getElementById('brandSubtitle'),
     btnBackToMenu: document.getElementById('btnBackToMenu'),
+    btnEnterStrategyMode: document.getElementById('btnEnterStrategyMode'),
 
     sidebar: document.getElementById('sidebar'),
     sidebarBackdrop: document.getElementById('sidebarBackdrop'),
@@ -1000,6 +1001,7 @@
 
   // Умный зум реагирует на изменение масштаба
   map.on('zoomend', () => {
+    if (window.ChushpanGame && window.ChushpanGame.isActive()) return;
     if (!uiSettings.smartZoom) return;
     if (draggingMarkerId) return;
     const z = map.getZoom();
@@ -3160,6 +3162,7 @@
   // Автообновление активного режима
   async function pollRemote() {
     if (!currentMode || !el.mainMenuScreen.classList.contains('hidden')) return;
+    if (window.ChushpanGame && window.ChushpanGame.isActive()) return;
     if (isPublishing || document.hidden) return;
     if (movingPlaceId || draggingMarkerId) return;
     if (!el.modalOverlay.classList.contains('hidden')) return;
@@ -3203,7 +3206,38 @@
     updateOne('chushpan', el.menuChushpanCount);
   }
 
+  // ==================== МОСТ К СТРАТЕГИЧЕСКОМУ РЕЖИМУ «СЛОВА ЧУШПАНА» ====================
+  function enterStrategyView() {
+    if (!window.ChushpanGame || currentMode !== 'chushpan') return;
+    setActiveTool('pan');
+    map.closePopup();
+    closeModal();
+    if (el.mapFiltersPanel) el.mapFiltersPanel.classList.add('hidden');
+    if (map.hasLayer(placesLayerGroup)) map.removeLayer(placesLayerGroup);
+    if (map.hasLayer(clusterLayerGroup)) map.removeLayer(clusterLayerGroup);
+    if (el.btnEnterStrategyMode) el.btnEnterStrategyMode.classList.add('hidden');
+    window.ChushpanGame.enter(places);
+  }
+
+  function exitStrategyView() {
+    if (window.ChushpanGame && window.ChushpanGame.isActive()) {
+      window.ChushpanGame.exit();
+    }
+    if (!map.hasLayer(placesLayerGroup)) placesLayerGroup.addTo(map);
+    if (!map.hasLayer(clusterLayerGroup)) clusterLayerGroup.addTo(map);
+    if (el.btnEnterStrategyMode) {
+      el.btnEnterStrategyMode.classList.toggle('hidden', currentMode !== 'chushpan');
+    }
+    rebuildAllMapLayers();
+    renderSidebarList();
+  }
+
+  if (el.btnEnterStrategyMode) {
+    el.btnEnterStrategyMode.addEventListener('click', enterStrategyView);
+  }
+
   function openMainMenu() {
+    exitStrategyView();
     clearTimeout(publishTimer);
     setActiveTool('pan');
     map.closePopup();
@@ -3215,7 +3249,8 @@
     currentMode = null;
     modeSessionId++;
     document.body.classList.remove('mode-chushpan');
-    document.title = 'Никополь — Карта заметок и «Слово Чушпана»';
+    if (el.btnEnterStrategyMode) el.btnEnterStrategyMode.classList.add('hidden');
+    document.title = 'Никополь — Карта заметок и «Слова Чушпана»';
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('mode');
@@ -3228,6 +3263,7 @@
 
   async function enterMode(modeKey) {
     const cfg = MODES[modeKey] || MODES.notes;
+    exitStrategyView();
     clearTimeout(publishTimer);
     setActiveTool('pan');
     map.closePopup();
@@ -3253,6 +3289,9 @@
     loadLocalFilterState();
 
     document.body.classList.toggle('mode-chushpan', cfg.id === 'chushpan');
+    if (el.btnEnterStrategyMode) {
+      el.btnEnterStrategyMode.classList.toggle('hidden', cfg.id !== 'chushpan');
+    }
     if (cfg.id === 'chushpan') {
       uiSettings.darkUi = true;
       applyUiSettings();
@@ -3312,6 +3351,11 @@
       }
       setPublishStatus('Локальный режим (нет связи с общей картой)');
     }
+
+    // При входе в режим «Слова Чушпана» сразу запускаем стратегический режим поверх загруженных полигонов
+    if (cfg.id === 'chushpan' && session === modeSessionId && places.length > 0) {
+      enterStrategyView();
+    }
   }
 
   document.querySelectorAll('[data-select-mode]').forEach((btn) => {
@@ -3325,6 +3369,15 @@
     loadUiSettings();
     applyUiSettings();
     setBaseLayer(uiSettings.baseLayer || 'voyager');
+
+    if (window.ChushpanGame) {
+      window.ChushpanGame.init(map, {
+        getRawPlaces: () => places,
+        onExitToEditor: exitStrategyView,
+        onOpenMainMenu: openMainMenu,
+        showToast
+      });
+    }
 
     const params = new URLSearchParams(window.location.search);
     const initialMode = params.get('mode');

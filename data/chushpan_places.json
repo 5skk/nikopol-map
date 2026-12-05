@@ -1,6 +1,6 @@
 {
- "version": 4,
- "updatedAt": "2026-12-05T08:29:16.870Z",
+ "version": 5,
+ "updatedAt": "2026-12-05T08:37:57.989Z",
  "places": [
   {
    "id": "pl_1796459354864_ekfu",
@@ -34,7 +34,32 @@
    "description": "Северный промышленный форпост Никополя — Никопольский завод ферросплавов (НЗФ) и прилегающая промзона.",
    "photos": [],
    "createdAt": 1796459354864,
-   "updatedAt": 1796459354864
+   "updatedAt": 1796459354864,
+   "properties": {
+    "key": "nzf",
+    "tier": 1,
+    "tierLabel": "Тир-1 • Промгигант",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 12,
+     "fighters": 6,
+     "elders": 1
+    },
+    "garrisonRequired": 18,
+    "policeHeat": 12,
+    "gymLevel": 0,
+    "maxGymLevel": 5,
+    "youthPool": 90,
+    "baseCash": 320,
+    "baseIron": 24,
+    "heatMultiplier": 0.75,
+    "defenseBonus": 1.15,
+    "neighbors": [
+     "yutz",
+     "severny"
+    ]
+   }
   },
   {
    "id": "ch_dist_staraya_chast",
@@ -148,7 +173,34 @@
    "description": "Историческое сердце Никополя — бывший Микитин Рог, Набережная, городской пляж, Парк Победы и Центральный рынок. Старые улочки конца XIX века и выход к Днепру.",
    "photos": [],
    "createdAt": 1796459220762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "staraya",
+    "tier": 4,
+    "tierLabel": "Тир-4 • Частный сектор",
+    "owner": "oldtown",
+    "controlPercent": 100,
+    "garrison": {
+     "skorlupa": 11,
+     "fighters": 4,
+     "elders": 1
+    },
+    "garrisonRequired": 5,
+    "policeHeat": 8,
+    "gymLevel": 1,
+    "maxGymLevel": 4,
+    "youthPool": 135,
+    "baseCash": 140,
+    "baseIron": 4,
+    "heatMultiplier": 0.7,
+    "defenseBonus": 1.25,
+    "neighbors": [
+     "lapinka",
+     "centr",
+     "kristall",
+     "dovgalevka"
+    ]
+   }
   },
   {
    "id": "ch_dist_lapinka",
@@ -250,7 +302,34 @@
    "description": "Западный прибрежный район частного сектора вдоль Днепра. Лабиринт узких улиц, старые казацкие корни и Лапинская коса.",
    "photos": [],
    "createdAt": 1796459219762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "lapinka",
+    "tier": 4,
+    "tierLabel": "Тир-4 • Частный сектор",
+    "owner": "shore",
+    "controlPercent": 100,
+    "garrison": {
+     "skorlupa": 11,
+     "fighters": 4,
+     "elders": 1
+    },
+    "garrisonRequired": 4,
+    "policeHeat": 5,
+    "gymLevel": 1,
+    "maxGymLevel": 4,
+    "youthPool": 145,
+    "baseCash": 115,
+    "baseIron": 4,
+    "heatMultiplier": 0.6,
+    "defenseBonus": 1.25,
+    "neighbors": [
+     "sulitske",
+     "socgorod",
+     "centr",
+     "staraya"
+    ]
+   }
   },
   {
    "id": "ch_dist_sulitske",
@@ -360,7 +439,33 @@
    "description": "Крайний запад Никополя вдоль ул. Херсонской: историческое Сулицкое и жилой массив 3-й участок (мкрн Металлург).",
    "photos": [],
    "createdAt": 1796459218762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "sulitske",
+    "tier": 4,
+    "tierLabel": "Тир-4 • Западная окраина",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 7,
+     "fighters": 2,
+     "elders": 0
+    },
+    "garrisonRequired": 5,
+    "policeHeat": 6,
+    "gymLevel": 0,
+    "maxGymLevel": 4,
+    "youthPool": 165,
+    "baseCash": 125,
+    "baseIron": 5,
+    "heatMultiplier": 0.6,
+    "defenseBonus": 1.25,
+    "neighbors": [
+     "lapinka",
+     "socgorod",
+     "yutz"
+    ]
+   }
   },
   {
    "id": "ch_dist_socgorod",
@@ -394,7 +499,35 @@
    "description": "Рабочие кварталы вдоль проспекта Трубников и ул. Героев Чернобыля — сталинки и хрущёвки заводчан Южнотрубного.",
    "photos": [],
    "createdAt": 1796459217762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "socgorod",
+    "tier": 3,
+    "tierLabel": "Тир-3 • Спальный массив",
+    "owner": "factory",
+    "controlPercent": 100,
+    "garrison": {
+     "skorlupa": 12,
+     "fighters": 4,
+     "elders": 1
+    },
+    "garrisonRequired": 8,
+    "policeHeat": 10,
+    "gymLevel": 1,
+    "maxGymLevel": 10,
+    "youthPool": 250,
+    "baseCash": 210,
+    "baseIron": 7,
+    "heatMultiplier": 1.05,
+    "defenseBonus": 1.05,
+    "neighbors": [
+     "sulitske",
+     "yutz",
+     "vokzal",
+     "centr",
+     "lapinka"
+    ]
+   }
   },
   {
    "id": "ch_dist_yutz_trubnik",
@@ -456,7 +589,35 @@
    "description": "Северо-западный индустриальный пояс: территория Южнотрубного завода (НПТЗ) и жилмассив Трубник.",
    "photos": [],
    "createdAt": 1796459216762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "yutz",
+    "tier": 1,
+    "tierLabel": "Тир-1 • Промгигант",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 10,
+     "fighters": 5,
+     "elders": 1
+    },
+    "garrisonRequired": 16,
+    "policeHeat": 15,
+    "gymLevel": 0,
+    "maxGymLevel": 6,
+    "youthPool": 110,
+    "baseCash": 280,
+    "baseIron": 20,
+    "heatMultiplier": 0.85,
+    "defenseBonus": 1.1,
+    "neighbors": [
+     "nzf",
+     "sulitske",
+     "socgorod",
+     "vokzal",
+     "severny"
+    ]
+   }
   },
   {
    "id": "ch_dist_centr_8kv",
@@ -486,7 +647,36 @@
    "description": "Деловой и спальный центр: ЦУМ, стадион «Электрометаллург», Молодёжный парк, 8-й квартал и проспект Трубников.",
    "photos": [],
    "createdAt": 1796459215762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "centr",
+    "tier": 2,
+    "tierLabel": "Тир-2 • Торговый узел",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 10,
+     "fighters": 4,
+     "elders": 1
+    },
+    "garrisonRequired": 14,
+    "policeHeat": 24,
+    "gymLevel": 0,
+    "maxGymLevel": 7,
+    "youthPool": 170,
+    "baseCash": 420,
+    "baseIron": 8,
+    "heatMultiplier": 1.45,
+    "defenseBonus": 1,
+    "neighbors": [
+     "lapinka",
+     "socgorod",
+     "vokzal",
+     "varus",
+     "kristall",
+     "staraya"
+    ]
+   }
   },
   {
    "id": "ch_dist_kristall",
@@ -520,7 +710,34 @@
    "description": "Центрально-восточные кварталы: Кристалл, рынок на Независимой и микрорайон 24-й школы.",
    "photos": [],
    "createdAt": 1796459214762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "kristall",
+    "tier": 3,
+    "tierLabel": "Тир-3 • Спальный массив",
+    "owner": "east",
+    "controlPercent": 100,
+    "garrison": {
+     "skorlupa": 12,
+     "fighters": 4,
+     "elders": 1
+    },
+    "garrisonRequired": 8,
+    "policeHeat": 12,
+    "gymLevel": 1,
+    "maxGymLevel": 10,
+    "youthPool": 260,
+    "baseCash": 220,
+    "baseIron": 5,
+    "heatMultiplier": 1.1,
+    "defenseBonus": 1.05,
+    "neighbors": [
+     "centr",
+     "varus",
+     "dovgalevka",
+     "staraya"
+    ]
+   }
   },
   {
    "id": "ch_dist_varus_tupik",
@@ -562,7 +779,35 @@
    "description": "Густонаселённый жилой сектор вдоль ул. Электрометаллургов: район Варус, школа №20, Маленькое АТБ, Тупик и Горка.",
    "photos": [],
    "createdAt": 1796459213762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "varus",
+    "tier": 2,
+    "tierLabel": "Тир-2 • Торгово-жилой узел",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 9,
+     "fighters": 4,
+     "elders": 0
+    },
+    "garrisonRequired": 12,
+    "policeHeat": 18,
+    "gymLevel": 0,
+    "maxGymLevel": 8,
+    "youthPool": 200,
+    "baseCash": 350,
+    "baseIron": 8,
+    "heatMultiplier": 1.3,
+    "defenseBonus": 1.05,
+    "neighbors": [
+     "vokzal",
+     "centr",
+     "kristall",
+     "dovgalevka",
+     "severny"
+    ]
+   }
   },
   {
    "id": "ch_dist_vokzal_selyansky",
@@ -592,7 +837,35 @@
    "description": "Транспортный узел Никополя: железнодорожный и автовокзал, Селянский рынок и привокзальные кварталы.",
    "photos": [],
    "createdAt": 1796459212762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "vokzal",
+    "tier": 2,
+    "tierLabel": "Тир-2 • Транспортный узел",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 10,
+     "fighters": 4,
+     "elders": 1
+    },
+    "garrisonRequired": 14,
+    "policeHeat": 26,
+    "gymLevel": 0,
+    "maxGymLevel": 6,
+    "youthPool": 150,
+    "baseCash": 390,
+    "baseIron": 10,
+    "heatMultiplier": 1.5,
+    "defenseBonus": 1,
+    "neighbors": [
+     "yutz",
+     "socgorod",
+     "centr",
+     "varus",
+     "severny"
+    ]
+   }
   },
   {
    "id": "ch_dist_severny_zhukovskogo",
@@ -674,7 +947,34 @@
    "description": "Северные кварталы за железной дорогой: посёлок Жуковского, ул. Княжа и жилмассив Северный.",
    "photos": [],
    "createdAt": 1796459211762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "severny",
+    "tier": 3,
+    "tierLabel": "Тир-3 • Спальный массив",
+    "owner": "north",
+    "controlPercent": 100,
+    "garrison": {
+     "skorlupa": 12,
+     "fighters": 4,
+     "elders": 1
+    },
+    "garrisonRequired": 8,
+    "policeHeat": 10,
+    "gymLevel": 1,
+    "maxGymLevel": 10,
+    "youthPool": 270,
+    "baseCash": 190,
+    "baseIron": 5,
+    "heatMultiplier": 1,
+    "defenseBonus": 1.05,
+    "neighbors": [
+     "nzf",
+     "yutz",
+     "vokzal",
+     "varus"
+    ]
+   }
   },
   {
    "id": "ch_dist_dovgalevka",
@@ -736,7 +1036,34 @@
    "description": "Восточный прибрежный частный сектор между Старой частью и Новопавловкой, историческое поселение казаков Довгалей.",
    "photos": [],
    "createdAt": 1796459210762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "dovgalevka",
+    "tier": 4,
+    "tierLabel": "Тир-4 • Частный сектор",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 6,
+     "fighters": 2,
+     "elders": 0
+    },
+    "garrisonRequired": 4,
+    "policeHeat": 5,
+    "gymLevel": 0,
+    "maxGymLevel": 4,
+    "youthPool": 125,
+    "baseCash": 105,
+    "baseIron": 3,
+    "heatMultiplier": 0.55,
+    "defenseBonus": 1.25,
+    "neighbors": [
+     "staraya",
+     "kristall",
+     "varus",
+     "novopavlovka"
+    ]
+   }
   },
   {
    "id": "ch_dist_novopavlovka",
@@ -910,7 +1237,31 @@
    "description": "Крупный восточный район частной застройки вдоль берега — от Лысой Горы и Довгалёвки до самой восточной границы города.",
    "photos": [],
    "createdAt": 1796459209762,
-   "updatedAt": 1796459220762
+   "updatedAt": 1796459220762,
+   "properties": {
+    "key": "novopavlovka",
+    "tier": 4,
+    "tierLabel": "Тир-4 • Окраина",
+    "owner": null,
+    "controlPercent": 0,
+    "garrison": {
+     "skorlupa": 6,
+     "fighters": 2,
+     "elders": 0
+    },
+    "garrisonRequired": 4,
+    "policeHeat": 4,
+    "gymLevel": 0,
+    "maxGymLevel": 4,
+    "youthPool": 155,
+    "baseCash": 95,
+    "baseIron": 3,
+    "heatMultiplier": 0.5,
+    "defenseBonus": 1.3,
+    "neighbors": [
+     "dovgalevka"
+    ]
+   }
   }
  ],
  "deleted": {

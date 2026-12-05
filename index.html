@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Никополь — Карта заметок и «Слово Чушпана»</title>
+  <title>Никополь — Карта заметок и «Слова Чушпана»</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="gameStyles.css?v=14" />
 </head>
 <body>
   <!-- Главное меню выбора режима -->
@@ -37,19 +38,19 @@
           <span class="mode-card-cta">Перейти на карту заметок →</span>
         </button>
 
-        <!-- Режим 2: Слово Чушпана -->
+        <!-- Режим 2: Слова Чушпана -->
         <button type="button" class="mode-card mode-card-chushpan" data-select-mode="chushpan">
           <div class="mode-card-top">
-            <span class="mode-tag tag-chushpan">Новый режим • Казанский феномен</span>
+            <span class="mode-tag tag-chushpan">Пошаговая стратегия • 13 районов</span>
             <span id="menuChushpanCount" class="mode-count-pill">Загрузка...</span>
           </div>
           <div class="mode-card-icon">🌑</div>
-          <h2>Слово Чушпана.</h2>
+          <h2>Слова Чушпана.</h2>
           <p class="mode-card-subtitle">Никополь: тень над Днепром</p>
           <p class="mode-card-desc">
-            Отдельная карта, вдохновлённая «Казанским феноменом»: независимое деление территорий, зон влияния, точек и хроники. Не пересекается с картой заметок.
+            Пошаговая стратегия контроля районов Никополя: 5 группировок, общак и железо, подвалы-качалки (1–10 ур.), облавы и оцепления полиции, стрелки и пробежки — плюс встроенный редактор районов.
           </p>
-          <span class="mode-card-cta cta-chushpan">Войти в режим →</span>
+          <span class="mode-card-cta cta-chushpan">Играть в стратегию →</span>
         </button>
       </div>
     </div>
@@ -282,6 +283,10 @@
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
           </svg>
           <span>Документация</span>
+        </button>
+
+        <button type="button" id="btnEnterStrategyMode" class="tool-btn ch-editor-play-btn hidden" title="Переключиться в стратегический режим «Слова Чушпана»">
+          <span>🎮 Стратегия</span>
         </button>
       </div>
 
@@ -628,7 +633,8 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/db.js?v=13"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/db.js?v=14"></script>
+  <script src="js/gameMode.js?v=14"></script>
+  <script src="js/app.js?v=14"></script>
 </body>
 </html>
