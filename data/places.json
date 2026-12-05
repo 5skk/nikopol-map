@@ -1,6 +1,6 @@
 {
- "version": 55,
- "updatedAt": "2026-12-05T08:20:05.696Z",
+ "version": 56,
+ "updatedAt": "2026-12-05T08:20:20.880Z",
  "places": [
   {
    "id": "pl_1796458803257_v2f6",
@@ -1843,12 +1843,12 @@
    ],
    "name": "Доганялки/Щука",
    "category": "🏗️",
-   "color": "#2563eb",
+   "color": "#ea580c",
    "fillOpacity": 0.25,
    "description": "",
    "photos": [],
    "createdAt": 1796296542852,
-   "updatedAt": 1796296542852
+   "updatedAt": 1796458818754
   },
   {
    "id": "pl_1796296536591_as6n",
