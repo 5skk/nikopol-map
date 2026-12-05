@@ -3,21 +3,43 @@
  * + сжатие загружаемых фотографий и экспорт/импорт JSON & GeoJSON.
  */
 (function () {
-  const DB_NAME = 'NikopolInteractiveMapDB';
   const DB_VERSION = 1;
   const STORE_PLACES = 'places';
-  const FALLBACK_KEY = 'nikopol_map_places_backup_v1';
+  const MODE_DB_CONFIG = {
+    notes: {
+      dbName: 'NikopolInteractiveMapDB',
+      fallbackKey: 'nikopol_map_places_backup_v1'
+    },
+    chushpan: {
+      dbName: 'NikopolChushpanMapDB',
+      fallbackKey: 'nikopol_chushpan_places_backup_v1'
+    }
+  };
 
-  let dbInstance = null;
+  let currentMode = 'notes';
+  const dbInstances = new Map();
+
+  function setMode(mode) {
+    currentMode = MODE_DB_CONFIG[mode] ? mode : 'notes';
+  }
+
+  function getMode() {
+    return currentMode;
+  }
+
+  function getActiveConfig() {
+    return MODE_DB_CONFIG[currentMode] || MODE_DB_CONFIG.notes;
+  }
 
   function openDB() {
-    if (dbInstance) return Promise.resolve(dbInstance);
+    const { dbName } = getActiveConfig();
+    if (dbInstances.has(dbName)) return Promise.resolve(dbInstances.get(dbName));
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) {
         reject(new Error('IndexedDB not supported'));
         return;
       }
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      const req = indexedDB.open(dbName, DB_VERSION);
       req.onupgradeneeded = (e) => {
         const db = e.target.result;
         if (!db.objectStoreNames.contains(STORE_PLACES)) {
@@ -25,8 +47,8 @@
         }
       };
       req.onsuccess = () => {
-        dbInstance = req.result;
-        resolve(dbInstance);
+        dbInstances.set(dbName, req.result);
+        resolve(req.result);
       };
       req.onerror = () => reject(req.error);
     });
@@ -48,7 +70,7 @@
       });
     } catch {
       try {
-        const raw = localStorage.getItem(FALLBACK_KEY);
+        const raw = localStorage.getItem(getActiveConfig().fallbackKey);
         const items = raw ? JSON.parse(raw) : [];
         items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         return items;
@@ -72,7 +94,7 @@
       const idx = all.findIndex((p) => p.id === place.id);
       if (idx >= 0) all[idx] = place;
       else all.unshift(place);
-      localStorage.setItem(FALLBACK_KEY, JSON.stringify(all));
+      localStorage.setItem(getActiveConfig().fallbackKey, JSON.stringify(all));
     }
   }
 
@@ -89,7 +111,7 @@
         tx.onerror = () => reject(tx.error);
       });
     } catch {
-      localStorage.setItem(FALLBACK_KEY, JSON.stringify(places));
+      localStorage.setItem(getActiveConfig().fallbackKey, JSON.stringify(places));
     }
   }
 
@@ -104,7 +126,7 @@
       });
     } catch {
       const all = await getAllPlaces();
-      localStorage.setItem(FALLBACK_KEY, JSON.stringify(all.filter((p) => p.id !== id)));
+      localStorage.setItem(getActiveConfig().fallbackKey, JSON.stringify(all.filter((p) => p.id !== id)));
     }
   }
 
@@ -118,7 +140,7 @@
         tx.onerror = () => reject(tx.error);
       });
     } catch {
-      localStorage.removeItem(FALLBACK_KEY);
+      localStorage.removeItem(getActiveConfig().fallbackKey);
     }
   }
 
@@ -283,6 +305,8 @@
   }
 
   window.NikopolDB = {
+    setMode,
+    getMode,
     getAllPlaces,
     savePlace,
     saveManyPlaces,

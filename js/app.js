@@ -6,8 +6,45 @@
   const DEFAULT_ZOOM = 13;
   const SEEDED_FLAG_KEY = 'nikopol_map_seeded_v1';
   const UI_SETTINGS_KEY = 'nikopol_map_ui_settings_v1';
-  const LAYER_FILTERS_KEY = 'nikopol_map_layer_filters_v1';
-  const HIDDEN_PLACES_KEY = 'nikopol_map_hidden_ids_v1';
+
+  // Конфигурация двух полностью независимых режимов карты
+  const MODES = {
+    notes: {
+      id: 'notes',
+      title: 'Карта Украины',
+      subtitle: 'Никополь, Покров и вся Украина • фото и зоны',
+      docTitle: 'Карта заметок — Никополь и Украина',
+      dataFileName: 'places.json',
+      dataPath: 'data/places.json',
+      exportPrefix: 'nikopol-notes',
+      tombstonesKey: 'nikopol_map_tombstones_v2',
+      versionKey: 'nikopol_map_last_seen_version_v2',
+      layerFiltersKey: 'nikopol_map_layer_filters_v1',
+      hiddenPlacesKey: 'nikopol_map_hidden_ids_v1',
+      allowStarterDemos: true
+    },
+    chushpan: {
+      id: 'chushpan',
+      title: 'Слово Чушпана',
+      subtitle: 'Никополь: тень над Днепром',
+      docTitle: 'Слово Чушпана. Никополь: тень над Днепром',
+      dataFileName: 'chushpan_places.json',
+      dataPath: 'data/chushpan_places.json',
+      exportPrefix: 'slovo-chushpana',
+      tombstonesKey: 'nikopol_map_tombstones_v2_chushpan',
+      versionKey: 'nikopol_map_last_seen_version_v2_chushpan',
+      layerFiltersKey: 'nikopol_map_layer_filters_v1_chushpan',
+      hiddenPlacesKey: 'nikopol_map_hidden_ids_v1_chushpan',
+      allowStarterDemos: false
+    }
+  };
+
+  let currentMode = null; // 'notes' | 'chushpan' | null (в главном меню)
+  let modeSessionId = 0;
+
+  function getModeConfig(mode = currentMode) {
+    return MODES[mode] || MODES.notes;
+  }
 
   // ==================== СОСТОЯНИЕ ====================
   let places = [];
@@ -203,6 +240,13 @@
 
   // ==================== DOM ССЫЛКИ ====================
   const el = {
+    mainMenuScreen: document.getElementById('mainMenuScreen'),
+    menuNotesCount: document.getElementById('menuNotesCount'),
+    menuChushpanCount: document.getElementById('menuChushpanCount'),
+    brandTitle: document.getElementById('brandTitle'),
+    brandSubtitle: document.getElementById('brandSubtitle'),
+    btnBackToMenu: document.getElementById('btnBackToMenu'),
+
     sidebar: document.getElementById('sidebar'),
     sidebarBackdrop: document.getElementById('sidebarBackdrop'),
     btnToggleSidebar: document.getElementById('btnToggleSidebar'),
@@ -606,28 +650,34 @@
   }
 
   function loadLocalFilterState() {
+    const cfg = getModeConfig();
+    hiddenPlaceIds = new Set();
+    enabledLayerKeys = new Set(ALL_LAYER_KEYS);
+    activePreset = 'all';
     try {
-      const rawHidden = localStorage.getItem(HIDDEN_PLACES_KEY);
+      const rawHidden = localStorage.getItem(cfg.hiddenPlacesKey);
       if (rawHidden) {
         const arr = JSON.parse(rawHidden);
         if (Array.isArray(arr)) hiddenPlaceIds = new Set(arr);
       }
     } catch {}
     try {
-      const rawLayers = localStorage.getItem(LAYER_FILTERS_KEY);
+      const rawLayers = localStorage.getItem(cfg.layerFiltersKey);
       if (rawLayers) {
         const arr = JSON.parse(rawLayers);
         if (Array.isArray(arr)) {
           enabledLayerKeys = new Set(arr.filter((k) => ALL_LAYER_KEYS.includes(k)));
+          if (enabledLayerKeys.size !== ALL_LAYER_KEYS.length) activePreset = 'custom';
         }
       }
     } catch {}
   }
 
   function saveLocalFilterState() {
+    const cfg = getModeConfig();
     try {
-      localStorage.setItem(HIDDEN_PLACES_KEY, JSON.stringify(Array.from(hiddenPlaceIds)));
-      localStorage.setItem(LAYER_FILTERS_KEY, JSON.stringify(Array.from(enabledLayerKeys)));
+      localStorage.setItem(cfg.hiddenPlacesKey, JSON.stringify(Array.from(hiddenPlaceIds)));
+      localStorage.setItem(cfg.layerFiltersKey, JSON.stringify(Array.from(enabledLayerKeys)));
     } catch {}
   }
 
@@ -2517,21 +2567,24 @@
   }
 
   el.btnExportJson.addEventListener('click', () => {
+    const cfg = getModeConfig();
     const payload = {
       app: 'nikopol-interactive-map',
+      mode: cfg.id,
       version: 1,
       exportedAt: new Date().toISOString(),
       places
     };
     const dateStr = new Date().toISOString().slice(0, 10);
-    downloadFile(`nikopol-map-${dateStr}.json`, JSON.stringify(payload, null, 2));
+    downloadFile(`${cfg.exportPrefix}-${dateStr}.json`, JSON.stringify(payload, null, 2));
     showToast('Карта со всеми фото сохранена в файл .json');
   });
 
   el.btnExportGeoJson.addEventListener('click', () => {
+    const cfg = getModeConfig();
     const geo = window.NikopolDB.placesToGeoJSON(places);
     const dateStr = new Date().toISOString().slice(0, 10);
-    downloadFile(`nikopol-map-${dateStr}.geojson`, JSON.stringify(geo, null, 2), 'application/geo+json');
+    downloadFile(`${cfg.exportPrefix}-${dateStr}.geojson`, JSON.stringify(geo, null, 2), 'application/geo+json');
     showToast('Экспортирован файл GeoJSON');
   });
 
@@ -2664,19 +2717,22 @@
     ];
   }
 
-  // ==================== ОБЩАЯ КАРТА ДЛЯ ВСЕХ (GitHub) ====================
+  // ==================== ОБЩАЯ КАРТА ДЛЯ ВСЕХ (GitHub, НЕЗАВИСИМО ПО РЕЖИМАМ) ====================
   const GH_OWNER = '5skk';
   const GH_REPO = 'nikopol-map';
   const GH_BRANCH = 'main';
-  const GH_DATA_PATH = 'data/places.json';
   const GH_TOKEN_KEY = 'nikopol_map_gh_token_v1';
-  const TOMBSTONES_KEY = 'nikopol_map_tombstones_v2';
-  const VERSION_KEY = 'nikopol_map_last_seen_version_v2';
 
   const DIR_API_URL = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/data`;
-  const FILE_API_URL = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_DATA_PATH}`;
   const BLOB_API_BASE = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/git/blobs`;
-  const RAW_GH_URL = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${GH_DATA_PATH}`;
+
+  function getFileApiUrl(cfg) {
+    return `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${cfg.dataPath}`;
+  }
+
+  function getRawGhUrl(cfg) {
+    return `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${cfg.dataPath}`;
+  }
 
   const elPublishBtn = document.getElementById('btnPublish');
   const elPublishStatus = document.getElementById('publishStatus');
@@ -2691,34 +2747,36 @@
   let publishTimer = null;
   let isPublishing = false;
 
-  function getLocalTombstones() {
+  function getLocalTombstones(cfg = getModeConfig()) {
     try {
-      const parsed = JSON.parse(localStorage.getItem(TOMBSTONES_KEY) || '{}');
+      const parsed = JSON.parse(localStorage.getItem(cfg.tombstonesKey) || '{}');
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     } catch {
       return {};
     }
   }
 
-  function saveLocalTombstones(mapObj) {
+  function saveLocalTombstones(mapObj, cfg = getModeConfig()) {
     try {
-      localStorage.setItem(TOMBSTONES_KEY, JSON.stringify(mapObj));
+      localStorage.setItem(cfg.tombstonesKey, JSON.stringify(mapObj));
     } catch {}
   }
 
   function markDeleted(ids) {
-    const mapObj = getLocalTombstones();
+    const cfg = getModeConfig();
+    const mapObj = getLocalTombstones(cfg);
     const now = Date.now();
     ids.forEach((id) => {
       if (id) mapObj[id] = now;
     });
-    saveLocalTombstones(mapObj);
+    saveLocalTombstones(mapObj, cfg);
   }
 
   function unmarkDeleted(ids) {
-    const mapObj = getLocalTombstones();
+    const cfg = getModeConfig();
+    const mapObj = getLocalTombstones(cfg);
     ids.forEach((id) => delete mapObj[id]);
-    saveLocalTombstones(mapObj);
+    saveLocalTombstones(mapObj, cfg);
   }
 
   function mergeTombstones(a, b) {
@@ -2738,14 +2796,14 @@
     return delTs >= placeTs;
   }
 
-  function getLastSeenVersion() {
-    return Number(localStorage.getItem(VERSION_KEY) || 0);
+  function getLastSeenVersion(cfg = getModeConfig()) {
+    return Number(localStorage.getItem(cfg.versionKey) || 0);
   }
 
-  function setLastSeenVersion(v) {
+  function setLastSeenVersion(v, cfg = getModeConfig()) {
     if (!v) return;
     try {
-      localStorage.setItem(VERSION_KEY, String(v));
+      localStorage.setItem(cfg.versionKey, String(v));
     } catch {}
   }
 
@@ -2776,10 +2834,9 @@
   }
 
   /**
-   * Читает актуальный SHA и содержимое data/places.json напрямую из GitHub API (без задержки GitHub Pages).
-   * Работает для файлов любого размера (до 100 МБ через Git Blobs API) и не качает файл повторно, если SHA не менялся.
+   * Читает актуальный SHA и содержимое файла выбранного режима напрямую из GitHub API.
    */
-  async function fetchRemoteViaApi(token, skipIfUnchangedSha = false) {
+  async function fetchRemoteViaApi(token, skipIfUnchangedSha = false, cfg = getModeConfig()) {
     const dirHeaders = {
       ...buildAuthHeaders(token),
       Accept: 'application/vnd.github+json'
@@ -2811,7 +2868,7 @@
     if (etag) lastDirEtag = etag;
 
     const list = await dirRes.json();
-    const entry = Array.isArray(list) ? list.find((f) => f && f.name === 'places.json') : null;
+    const entry = Array.isArray(list) ? list.find((f) => f && f.name === cfg.dataFileName) : null;
     if (!entry || !entry.sha) {
       return { sha: null, unchanged: false, remote: { version: 0, places: [], deleted: {} } };
     }
@@ -2820,7 +2877,6 @@
       return { sha: entry.sha, unchanged: true, remote: null };
     }
 
-    // Скачиваем точный блоб по SHA (мгновенно, без кэша и без лимита 1 МБ)
     let rawRes = await fetch(`${BLOB_API_BASE}/${entry.sha}`, {
       headers: {
         ...buildAuthHeaders(token),
@@ -2829,7 +2885,7 @@
     });
 
     if (!rawRes.ok) {
-      rawRes = await fetch(`${FILE_API_URL}?ref=${GH_BRANCH}&t=${Date.now()}`, {
+      rawRes = await fetch(`${getFileApiUrl(cfg)}?ref=${GH_BRANCH}&t=${Date.now()}`, {
         headers: {
           ...buildAuthHeaders(token),
           Accept: 'application/vnd.github.raw+json'
@@ -2850,33 +2906,33 @@
   }
 
   /**
-   * Получает общую карту для любого посетителя (с токеном или без).
+   * Получает общую карту активного режима для любого посетителя.
    */
-  async function fetchPublished(skipIfUnchangedSha = false) {
+  async function fetchPublished(skipIfUnchangedSha = false, cfg = getModeConfig()) {
     const token = localStorage.getItem(GH_TOKEN_KEY);
     if (token) {
       try {
-        return await fetchRemoteViaApi(token, skipIfUnchangedSha);
+        return await fetchRemoteViaApi(token, skipIfUnchangedSha, cfg);
       } catch (err) {
         if (!String(err.message).startsWith('auth:')) {
-          // Попробуем без токена или через резервный источник
+          // Резервные источники ниже
         }
       }
     }
 
     try {
-      return await fetchRemoteViaApi(null, skipIfUnchangedSha);
+      return await fetchRemoteViaApi(null, skipIfUnchangedSha, cfg);
     } catch {}
 
     try {
-      const r = await fetch(`${RAW_GH_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      const r = await fetch(`${getRawGhUrl(cfg)}?t=${Date.now()}`, { cache: 'no-store' });
       if (r.ok) {
         return { sha: null, unchanged: false, remote: normalizeRemote(await r.json()) };
       }
     } catch {}
 
     try {
-      const r = await fetch(`${GH_DATA_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+      const r = await fetch(`${cfg.dataPath}?t=${Date.now()}`, { cache: 'no-store' });
       if (r.ok) {
         return { sha: null, unchanged: false, remote: normalizeRemote(await r.json()) };
       }
@@ -2885,12 +2941,6 @@
     return null;
   }
 
-  /**
-   * Неразрушающее слияние своих и общих меток:
-   * — ни одна метка никогда не удаляется из-за устаревшего кэша;
-   * — удаляются только объекты с явной меткой удаления (deleted);
-   * — при редактировании одной и той же метки побеждает более свежая (updatedAt).
-   */
   function mergePlaces(localList, remotePlaces, tombstones) {
     const byId = new Map();
     for (const p of localList) {
@@ -2924,23 +2974,25 @@
     elPublishStatus.textContent = text;
   }
 
-  async function syncWithRemote(remote, sha = null) {
-    if (!remote) return false;
+  async function syncWithRemote(remote, sha = null, expectedSession = modeSessionId) {
+    if (!remote || expectedSession !== modeSessionId) return false;
+    const cfg = getModeConfig();
     if (sha) lastLoadedSha = sha;
 
-    // Игнорируем заведомо старый кэшированный ответ, если уже видели более новую версию
-    if (remote.version && remote.version < getLastSeenVersion()) {
+    if (remote.version && remote.version < getLastSeenVersion(cfg)) {
       return false;
     }
-    if (remote.version) setLastSeenVersion(remote.version);
+    if (remote.version) setLastSeenVersion(remote.version, cfg);
 
-    const allTombstones = mergeTombstones(getLocalTombstones(), remote.deleted);
-    saveLocalTombstones(allTombstones);
+    const allTombstones = mergeTombstones(getLocalTombstones(cfg), remote.deleted);
+    saveLocalTombstones(allTombstones, cfg);
 
     const toDeleteIds = places.filter((p) => isPlaceDeleted(p, allTombstones)).map((p) => p.id);
     for (const id of toDeleteIds) {
       await window.NikopolDB.deletePlace(id);
     }
+
+    if (expectedSession !== modeSessionId) return false;
 
     const merged = mergePlaces(places, remote.places, allTombstones);
     const sig = (list) => JSON.stringify(list.map((p) => [p.id, p.updatedAt || p.createdAt, (p.photos || []).length]));
@@ -2949,7 +3001,7 @@
     places = merged;
     await window.NikopolDB.saveManyPlaces(places);
 
-    if (changed) {
+    if (changed && expectedSession === modeSessionId) {
       rebuildAllMapLayers();
       renderSidebarList();
     }
@@ -2958,6 +3010,7 @@
 
   function hasUnpublishedLocalChanges(remote) {
     if (!remote) return false;
+    const cfg = getModeConfig();
     const remoteById = new Map((remote.places || []).map((p) => [p.id, p]));
     for (const p of places) {
       const rp = remoteById.get(p.id);
@@ -2965,7 +3018,7 @@
       if ((p.updatedAt || p.createdAt || 0) > (rp.updatedAt || rp.createdAt || 0)) return true;
     }
     const remoteDel = remote.deleted || {};
-    for (const [id, ts] of Object.entries(getLocalTombstones())) {
+    for (const [id, ts] of Object.entries(getLocalTombstones(cfg))) {
       if (!remoteDel[id] || ts > remoteDel[id]) {
         if (remoteById.has(id)) return true;
       }
@@ -2974,18 +3027,28 @@
   }
 
   function scheduleAutoPublish() {
+    if (!currentMode) return;
     if (!localStorage.getItem(GH_TOKEN_KEY)) {
       setPublishStatus('Метка сохранена у вас. Нажмите «Опубликовать», чтобы её увидели все.');
       return;
     }
     clearTimeout(publishTimer);
-    publishTimer = setTimeout(() => publishToEveryone(true), 1200);
+    const targetSession = modeSessionId;
+    publishTimer = setTimeout(() => {
+      if (targetSession === modeSessionId) publishToEveryone(true);
+    }, 1200);
   }
 
   async function publishToEveryone(silent = false) {
+    if (!currentMode) return;
+    const session = modeSessionId;
+    const cfg = getModeConfig(currentMode);
+
     if (isPublishing) {
       clearTimeout(publishTimer);
-      publishTimer = setTimeout(() => publishToEveryone(silent), 1500);
+      publishTimer = setTimeout(() => {
+        if (session === modeSessionId) publishToEveryone(silent);
+      }, 1500);
       return;
     }
     let token = localStorage.getItem(GH_TOKEN_KEY);
@@ -3002,15 +3065,16 @@
     elPublishBtn.disabled = true;
     setPublishStatus('Синхронизация и публикация...');
 
+    const localSnapshot = places.slice();
+
     try {
       for (let attempt = 0; attempt < 5; attempt++) {
-        // 1. Всегда берём самую свежую общую карту напрямую из GitHub API
-        const { sha, remote } = await fetchRemoteViaApi(token, false);
+        const { sha, remote } = await fetchRemoteViaApi(token, false, cfg);
 
-        // 2. Объединяем свои метки и чужие метки без потери данных
-        const allTombstones = mergeTombstones(getLocalTombstones(), remote.deleted);
-        const merged = mergePlaces(places, remote.places, allTombstones);
-        const newVersion = Math.max(remote.version || 0, getLastSeenVersion()) + 1;
+        const activeLocal = session === modeSessionId ? places : localSnapshot;
+        const allTombstones = mergeTombstones(getLocalTombstones(cfg), remote.deleted);
+        const merged = mergePlaces(activeLocal, remote.places, allTombstones);
+        const newVersion = Math.max(remote.version || 0, getLastSeenVersion(cfg)) + 1;
 
         const payloadObj = {
           version: newVersion,
@@ -3024,8 +3088,8 @@
           throw new Error(`Слишком много фото (${sizeMb.toFixed(1)} МБ). Удалите часть фото: лимит около 45 МБ.`);
         }
 
-        // 3. Записываем объединённый список в репозиторий
-        const putRes = await fetch(FILE_API_URL, {
+        const commitLabel = cfg.id === 'chushpan' ? 'Обновление «Слово Чушпана»' : 'Обновление карты';
+        const putRes = await fetch(getFileApiUrl(cfg), {
           method: 'PUT',
           headers: {
             ...buildAuthHeaders(token),
@@ -3033,7 +3097,7 @@
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            message: `Обновление карты: ${merged.length} объектов`,
+            message: `${commitLabel}: ${merged.length} объектов`,
             content: utf8ToBase64(payload),
             branch: GH_BRANCH,
             ...(sha ? { sha } : {})
@@ -3041,7 +3105,6 @@
         });
 
         if (putRes.status === 409 || putRes.status === 422) {
-          // Друг опубликовал метку в ту же секунду — перечитываем и объединяем заново
           continue;
         }
         if (putRes.status === 401 || putRes.status === 403 || putRes.status === 404) {
@@ -3059,28 +3122,32 @@
         } catch {}
 
         localStorage.setItem(GH_TOKEN_KEY, token);
-        await syncWithRemote(payloadObj, newSha);
-        setPublishStatus(`Синхронизировано: ${places.length} объектов видны всем сразу.`);
-        showToast(silent ? 'Сохранено в общую карту' : 'Карта опубликована для всех!');
+        if (session === modeSessionId) {
+          await syncWithRemote(payloadObj, newSha, session);
+          setPublishStatus(`Синхронизировано: ${places.length} объектов видны всем сразу.`);
+          showToast(silent ? 'Сохранено в общую карту' : 'Карта опубликована для всех!');
+        }
         return;
       }
       throw new Error('Не удалось опубликовать из-за одновременных правок — нажмите «Опубликовать» ещё раз');
     } catch (err) {
-      if (String(err.message).startsWith('auth')) {
-        const code = err.message.split(':')[1];
-        localStorage.removeItem(GH_TOKEN_KEY);
-        if (code === '401') {
-          setPublishStatus('Ошибка 401: токен неверный или скопирован не полностью.');
-          showToast('Токен неверный (401)');
+      if (session === modeSessionId) {
+        if (String(err.message).startsWith('auth')) {
+          const code = err.message.split(':')[1];
+          localStorage.removeItem(GH_TOKEN_KEY);
+          if (code === '401') {
+            setPublishStatus('Ошибка 401: токен неверный или скопирован не полностью.');
+            showToast('Токен неверный (401)');
+          } else {
+            setPublishStatus(
+              `Ошибка ${code}: у токена нет доступа к репозиторию nikopol-map или права Contents: Read and write.`
+            );
+            showToast(`У токена нет прав на запись (${code})`);
+          }
         } else {
-          setPublishStatus(
-            `Ошибка ${code}: у токена нет доступа к репозиторию nikopol-map или права Contents: Read and write.`
-          );
-          showToast(`У токена нет прав на запись (${code})`);
+          setPublishStatus('Ошибка публикации (ваши метки сохранены локально)');
+          showToast(err.message || 'Ошибка публикации');
         }
-      } else {
-        setPublishStatus('Ошибка публикации (ваши метки сохранены локально)');
-        showToast(err.message || 'Ошибка публикации');
       }
     } finally {
       isPublishing = false;
@@ -3090,41 +3157,137 @@
 
   elPublishBtn.addEventListener('click', () => publishToEveryone(false));
 
-  // Автообновление: проверяем SHA файла и подтягиваем новые метки друга без удаления своих
+  // Автообновление активного режима
   async function pollRemote() {
+    if (!currentMode || !el.mainMenuScreen.classList.contains('hidden')) return;
     if (isPublishing || document.hidden) return;
     if (movingPlaceId || draggingMarkerId) return;
     if (!el.modalOverlay.classList.contains('hidden')) return;
     if (activeTool !== 'pan') return;
 
-    const res = await fetchPublished(true);
+    const session = modeSessionId;
+    const cfg = getModeConfig(currentMode);
+    const res = await fetchPublished(true, cfg);
+    if (session !== modeSessionId) return;
     if (!res || res.unchanged || !res.remote) return;
-    const changed = await syncWithRemote(res.remote, res.sha);
-    if (changed) {
+    const changed = await syncWithRemote(res.remote, res.sha, session);
+    if (changed && session === modeSessionId) {
       setPublishStatus(`Общая карта обновлена: ${places.length} объектов`);
       showToast('На карте появились обновления');
     }
   }
 
-  async function init() {
-    loadUiSettings();
-    loadLocalFilterState();
-    applyUiSettings();
-    setBaseLayer(uiSettings.baseLayer || 'voyager');
+  // ==================== ГЛАВНОЕ МЕНЮ И ПЕРЕКЛЮЧЕНИЕ РЕЖИМОВ ====================
+  function formatObjectsCount(n) {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return `${n} объект`;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} объекта`;
+    return `${n} объектов`;
+  }
 
-    // На телефонах при открытии сразу показываем карту на весь экран (шторка свёрнута)
+  async function refreshMainMenuCounts() {
+    const updateOne = async (modeKey, pillEl) => {
+      if (!pillEl) return;
+      const cfg = MODES[modeKey];
+      try {
+        const fetched = await fetchPublished(false, cfg);
+        if (fetched && fetched.remote) {
+          pillEl.textContent = formatObjectsCount(fetched.remote.places.length);
+          return;
+        }
+      } catch {}
+      pillEl.textContent = 'Локально';
+    };
+    updateOne('notes', el.menuNotesCount);
+    updateOne('chushpan', el.menuChushpanCount);
+  }
+
+  function openMainMenu() {
+    clearTimeout(publishTimer);
+    setActiveTool('pan');
+    map.closePopup();
+    closeModal();
+    closeDocsModal();
+    closeLightbox();
+    if (el.mapFiltersPanel) el.mapFiltersPanel.classList.add('hidden');
+
+    currentMode = null;
+    modeSessionId++;
+    document.body.classList.remove('mode-chushpan');
+    document.title = 'Никополь — Карта заметок и «Слово Чушпана»';
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('mode');
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
+
+    el.mainMenuScreen.classList.remove('hidden');
+    refreshMainMenuCounts();
+  }
+
+  async function enterMode(modeKey) {
+    const cfg = MODES[modeKey] || MODES.notes;
+    clearTimeout(publishTimer);
+    setActiveTool('pan');
+    map.closePopup();
+    closeModal();
+    if (el.mapFiltersPanel) el.mapFiltersPanel.classList.add('hidden');
+
+    currentMode = cfg.id;
+    modeSessionId++;
+    const session = modeSessionId;
+
+    lastLoadedSha = null;
+    lastDirEtag = null;
+    selectedPlaceId = null;
+    openPopupPlaceId = null;
+    activeFilter = 'all';
+    searchFilterQuery = '';
+    el.placeFilterInput.value = '';
+    document.querySelectorAll('.filter-tab').forEach((t) => {
+      t.classList.toggle('active', t.dataset.filter === 'all');
+    });
+
+    window.NikopolDB.setMode(cfg.id);
+    loadLocalFilterState();
+
+    document.body.classList.toggle('mode-chushpan', cfg.id === 'chushpan');
+    if (cfg.id === 'chushpan') {
+      uiSettings.darkUi = true;
+      applyUiSettings();
+    }
+
+    if (el.brandTitle) el.brandTitle.textContent = cfg.title;
+    if (el.brandSubtitle) el.brandSubtitle.textContent = cfg.subtitle;
+    document.title = cfg.docTitle;
+
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', cfg.id);
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
+
+    el.mainMenuScreen.classList.add('hidden');
     if (isMobileViewport()) {
       setSidebarOpen(false);
     }
+    setTimeout(() => map.invalidateSize(), 60);
 
+    // 1. Мгновенно показываем локальные объекты именно этого режима
     places = await window.NikopolDB.getAllPlaces();
-    // Сразу рисуем локальные метки, не дожидаясь сети
+    if (session !== modeSessionId) return;
     rebuildAllMapLayers();
     renderSidebarList();
+    setPublishStatus('Загрузка общей карты...');
 
-    const fetched = await fetchPublished(false);
+    // 2. Подтягиваем свежие данные этого режима с GitHub
+    const fetched = await fetchPublished(false, cfg);
+    if (session !== modeSessionId) return;
+
     if (fetched && fetched.remote) {
-      await syncWithRemote(fetched.remote, fetched.sha);
+      await syncWithRemote(fetched.remote, fetched.sha, session);
+      if (session !== modeSessionId) return;
       rebuildAllMapLayers();
       renderSidebarList();
 
@@ -3135,12 +3298,11 @@
           : `Общая карта: ${places.length} объектов. Обновляется автоматически.`
       );
 
-      // Если до перезагрузки страницы оставались неопубликованные локальные метки — отправим их
       if (hasToken && hasUnpublishedLocalChanges(fetched.remote)) {
         scheduleAutoPublish();
       }
     } else {
-      if (places.length === 0 && !localStorage.getItem(SEEDED_FLAG_KEY)) {
+      if (cfg.allowStarterDemos && places.length === 0 && !localStorage.getItem(SEEDED_FLAG_KEY)) {
         const demos = getStarterPlaces();
         await window.NikopolDB.saveManyPlaces(demos);
         localStorage.setItem(SEEDED_FLAG_KEY, '1');
@@ -3149,6 +3311,28 @@
         renderSidebarList();
       }
       setPublishStatus('Локальный режим (нет связи с общей картой)');
+    }
+  }
+
+  document.querySelectorAll('[data-select-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => enterMode(btn.dataset.selectMode));
+  });
+  if (el.btnBackToMenu) {
+    el.btnBackToMenu.addEventListener('click', openMainMenu);
+  }
+
+  async function init() {
+    loadUiSettings();
+    applyUiSettings();
+    setBaseLayer(uiSettings.baseLayer || 'voyager');
+
+    const params = new URLSearchParams(window.location.search);
+    const initialMode = params.get('mode');
+    if (initialMode && MODES[initialMode]) {
+      await enterMode(initialMode);
+    } else {
+      el.mainMenuScreen.classList.remove('hidden');
+      refreshMainMenuCounts();
     }
 
     const pollMs = localStorage.getItem(GH_TOKEN_KEY) ? 12000 : 25000;
