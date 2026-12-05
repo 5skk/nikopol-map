@@ -204,8 +204,11 @@
   // ==================== DOM ССЫЛКИ ====================
   const el = {
     sidebar: document.getElementById('sidebar'),
+    sidebarBackdrop: document.getElementById('sidebarBackdrop'),
     btnToggleSidebar: document.getElementById('btnToggleSidebar'),
+    btnCloseSidebarMobile: document.getElementById('btnCloseSidebarMobile'),
     btnToggleTheme: document.getElementById('btnToggleTheme'),
+    btnLocateMe: document.getElementById('btnLocateMe'),
     iconSun: document.getElementById('iconSun'),
     iconMoon: document.getElementById('iconMoon'),
 
@@ -1164,6 +1167,7 @@
 
   function focusPlaceOnMap(place, openPopup = true) {
     if (!place) return;
+    if (isMobileViewport()) setSidebarOpen(false);
 
     // Если объект был скрыт для себя или фильтром слоёв — автоматически показываем его, чтобы перелёт не был в пустоту
     let visibilityRestored = false;
@@ -1863,6 +1867,34 @@
     updateLightboxView();
   });
 
+  // Свайпы пальцем в просмотрщике фото (влево/вправо — листать, вниз — закрыть)
+  let lbTouchStartX = 0;
+  let lbTouchStartY = 0;
+  el.lightboxOverlay.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1) return;
+      lbTouchStartX = e.touches[0].clientX;
+      lbTouchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  el.lightboxOverlay.addEventListener(
+    'touchend',
+    (e) => {
+      if (!e.changedTouches || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - lbTouchStartX;
+      const dy = e.changedTouches[0].clientY - lbTouchStartY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) el.btnNextPhoto.click();
+        else el.btnPrevPhoto.click();
+      } else if (dy > 80 && Math.abs(dy) > Math.abs(dx)) {
+        closeLightbox();
+      }
+    },
+    { passive: true }
+  );
+
   // ==================== ДОКУМЕНТАЦИЯ И УСЛОВНЫЕ ОБОЗНАЧЕНИЯ ====================
   function openDocsModal() {
     el.docsModalOverlay.classList.remove('hidden');
@@ -2109,6 +2141,7 @@
   });
 
   function jumpToFoundLocation(lat, lng, label, bbox = null) {
+    if (isMobileViewport()) setSidebarOpen(false);
     if (searchResultMarker) map.removeLayer(searchResultMarker);
     if (bbox && bbox.length === 4 && bbox.every((n) => !isNaN(n))) {
       const bounds = L.latLngBounds([bbox[0], bbox[2]], [bbox[1], bbox[3]]);
@@ -2145,12 +2178,27 @@
     }, 80);
   }
 
-  // Быстрые чипы районов Никополя
+  // ==================== МОБИЛЬНАЯ ШТОРКА, ЖЕСТЫ И GPS ====================
+  const mobileMedia = window.matchMedia('(max-width: 820px)');
+  function isMobileViewport() {
+    return mobileMedia.matches;
+  }
+
+  function setSidebarOpen(open) {
+    el.sidebar.classList.toggle('collapsed', !open);
+    if (el.sidebarBackdrop) {
+      el.sidebarBackdrop.classList.toggle('hidden', !(open && isMobileViewport()));
+    }
+    setTimeout(() => map.invalidateSize(), 260);
+  }
+
+  // Быстрые чипы городов Украины
   document.querySelectorAll('.chip-btn').forEach((chip) => {
     chip.addEventListener('click', () => {
       const lat = parseFloat(chip.dataset.lat);
       const lng = parseFloat(chip.dataset.lng);
       const zoom = parseInt(chip.dataset.zoom || '15', 10);
+      if (isMobileViewport()) setSidebarOpen(false);
       map.flyTo([lat, lng], zoom, { duration: 0.6 });
     });
   });
@@ -2161,9 +2209,113 @@
   });
 
   el.btnToggleSidebar.addEventListener('click', () => {
-    el.sidebar.classList.toggle('collapsed');
-    setTimeout(() => map.invalidateSize(), 260);
+    const isCollapsed = el.sidebar.classList.contains('collapsed');
+    setSidebarOpen(isCollapsed);
   });
+
+  if (el.btnCloseSidebarMobile) {
+    el.btnCloseSidebarMobile.addEventListener('click', () => setSidebarOpen(false));
+  }
+  if (el.sidebarBackdrop) {
+    el.sidebarBackdrop.addEventListener('click', () => setSidebarOpen(false));
+  }
+
+  // Свайп влево по открытой боковой панели закрывает её на телефоне
+  let sbTouchStartX = 0;
+  let sbTouchStartY = 0;
+  el.sidebar.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!isMobileViewport() || e.touches.length !== 1) return;
+      sbTouchStartX = e.touches[0].clientX;
+      sbTouchStartY = e.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  el.sidebar.addEventListener(
+    'touchend',
+    (e) => {
+      if (!isMobileViewport() || !e.changedTouches || e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - sbTouchStartX;
+      const dy = e.changedTouches[0].clientY - sbTouchStartY;
+      if (dx < -65 && Math.abs(dy) < 50) {
+        setSidebarOpen(false);
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener('resize', () => {
+    if (!isMobileViewport() && el.sidebarBackdrop) {
+      el.sidebarBackdrop.classList.add('hidden');
+    }
+    map.invalidateSize();
+  });
+
+  // GPS-геолокация: показать текущее местоположение на карте
+  let userLocationMarker = null;
+  let userAccuracyCircle = null;
+  if (el.btnLocateMe) {
+    el.btnLocateMe.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        showToast('Геолокация не поддерживается вашим браузером');
+        return;
+      }
+      el.btnLocateMe.classList.add('locating');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          el.btnLocateMe.classList.remove('locating');
+          const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+          if (userLocationMarker) map.removeLayer(userLocationMarker);
+          if (userAccuracyCircle) map.removeLayer(userAccuracyCircle);
+
+          userAccuracyCircle = L.circle([lat, lng], {
+            radius: Math.min(accuracy || 30, 500),
+            color: '#2563eb',
+            weight: 1.5,
+            fillColor: '#3b82f6',
+            fillOpacity: 0.14,
+            interactive: false
+          }).addTo(map);
+
+          userLocationMarker = L.marker([lat, lng], {
+            icon: L.divIcon({
+              className: 'user-location-wrapper',
+              iconSize: [16, 16],
+              iconAnchor: [8, 8],
+              html: '<div class="user-location-dot"></div>'
+            })
+          })
+            .addTo(map)
+            .bindPopup(
+              `<div style="padding:10px 12px;font-size:13px;">
+                <strong style="display:block;margin-bottom:6px;">📍 Вы здесь (~${Math.round(accuracy || 0)} м)</strong>
+                <button type="button" id="btnMarkMyLocation" class="popup-btn primary" style="width:100%;">+ Поставить метку здесь</button>
+              </div>`
+            );
+
+          map.flyTo([lat, lng], Math.max(map.getZoom(), 16), { duration: 0.7 });
+          setTimeout(() => {
+            if (userLocationMarker) userLocationMarker.openPopup();
+            setTimeout(() => {
+              const btn = document.getElementById('btnMarkMyLocation');
+              if (btn) {
+                btn.onclick = () => {
+                  map.closePopup();
+                  openCreateModal({ type: 'marker', latlng: { lat, lng } });
+                };
+              }
+            }, 60);
+          }, 500);
+        },
+        () => {
+          el.btnLocateMe.classList.remove('locating');
+          showToast('Не удалось определить геолокацию (разрешите доступ к GPS)');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+      );
+    });
+  }
 
   el.btnToggleTheme.addEventListener('click', () => {
     uiSettings.darkUi = !uiSettings.darkUi;
@@ -2959,6 +3111,11 @@
     loadLocalFilterState();
     applyUiSettings();
     setBaseLayer(uiSettings.baseLayer || 'voyager');
+
+    // На телефонах при открытии сразу показываем карту на весь экран (шторка свёрнута)
+    if (isMobileViewport()) {
+      setSidebarOpen(false);
+    }
 
     places = await window.NikopolDB.getAllPlaces();
     // Сразу рисуем локальные метки, не дожидаясь сети

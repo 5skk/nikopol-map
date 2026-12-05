@@ -2,10 +2,13 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Интерактивная карта Украины и Никополя — Места, зоны и фото</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=12" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -45,6 +48,7 @@
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
+          <button type="button" id="btnCloseSidebarMobile" class="icon-btn mobile-only-btn" title="Закрыть панель">&times;</button>
         </div>
 
         <!-- Поиск адреса / улицы / координат на карте -->
@@ -152,6 +156,9 @@
         </button>
       </div>
     </aside>
+
+    <!-- Затемнение под боковой панелью на мобильных -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
 
     <!-- Область карты -->
     <main class="map-stage">
@@ -301,6 +308,17 @@
           Открыть в Google Maps ↗
         </a>
       </div>
+
+      <!-- Кнопка GPS: показать моё местоположение -->
+      <button type="button" id="btnLocateMe" class="locate-me-btn" title="Показать моё местоположение (GPS)">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <line x1="12" y1="2" x2="12" y2="5"></line>
+          <line x1="12" y1="19" x2="12" y2="22"></line>
+          <line x1="2" y1="12" x2="5" y2="12"></line>
+          <line x1="19" y1="12" x2="22" y2="12"></line>
+        </svg>
+      </button>
 
       <!-- Контейнер карты Leaflet -->
       <div id="map" class="map-canvas"></div>
@@ -560,7 +578,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/db.js?v=11"></script>
-  <script src="js/app.js?v=11"></script>
+  <script src="js/db.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
 </body>
 </html>

@@ -2011,3 +2011,326 @@ body.labels-hidden .leaflet-tooltip.map-place-label {
     display: none;
   }
 }
+
+/* ==================== MOBILE & TOUCH OPTIMIZATION ==================== */
+html, body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.mobile-only-btn {
+  display: none;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(2px);
+  z-index: 1040;
+}
+
+/* Кнопка GPS-геолокации */
+.locate-me-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 94px;
+  z-index: 1000;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-panel);
+  color: var(--text-main);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+.locate-me-btn:hover {
+  background: var(--bg-hover);
+  color: var(--primary);
+}
+
+.locate-me-btn.locating {
+  color: var(--primary);
+  animation: markerPulse 1s ease-in-out infinite;
+}
+
+.user-location-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.user-location-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.28), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 820px) {
+  .mobile-only-btn {
+    display: inline-flex;
+  }
+
+  /* Выезжающая шторка списка без сдвига карты */
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(88vw, 360px);
+    min-width: 0;
+    margin-left: 0 !important;
+    transform: translateX(0);
+    transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: var(--shadow-lg);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .sidebar.collapsed {
+    margin-left: 0 !important;
+    transform: translateX(-105%);
+    pointer-events: none;
+  }
+
+  /* Верхняя полоса на телефоне: меню слева, прокручиваемый тулбар по центру, фильтры справа */
+  .floating-sidebar-btn {
+    top: calc(10px + env(safe-area-inset-top));
+    left: 10px;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+  }
+
+  .drawing-toolbar {
+    top: calc(10px + env(safe-area-inset-top));
+    left: 58px;
+    right: 58px;
+    transform: none;
+    max-width: none;
+    padding: 4px;
+    gap: 2px;
+    justify-content: flex-start;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .drawing-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tool-btn {
+    padding: 8px 9px;
+    min-width: 36px;
+    min-height: 34px;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .map-filters-widget {
+    top: calc(10px + env(safe-area-inset-top));
+    right: 10px;
+  }
+
+  .filters-toggle-btn {
+    padding: 0;
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+    position: relative;
+  }
+
+  .filters-active-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    font-size: 10px;
+    padding: 1px 5px;
+    border: 1.5px solid var(--bg-panel);
+  }
+
+  .map-filters-panel {
+    position: fixed;
+    top: calc(60px + env(safe-area-inset-top));
+    right: 10px;
+    left: 10px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 130px);
+  }
+
+  /* Баннер рисования/переноса не вылезает за края экрана */
+  .drawing-banner {
+    top: calc(60px + env(safe-area-inset-top));
+    left: 10px;
+    right: 10px;
+    transform: none;
+    white-space: normal;
+    border-radius: 14px;
+    padding: 10px 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .drawing-banner-actions {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .banner-btn {
+    padding: 7px 14px;
+    font-size: 13px;
+  }
+
+  /* Переключатель слоёв внизу не перекрывается с зумом и GPS */
+  .layer-switcher {
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 58px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .layer-switcher::-webkit-scrollbar {
+    display: none;
+  }
+
+  .layer-btn {
+    padding: 8px 11px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .locate-me-btn {
+    right: 10px;
+    bottom: calc(102px + env(safe-area-inset-bottom));
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .leaflet-bottom.leaflet-right {
+    bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .leaflet-bottom.leaflet-left {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  /* Попапы и кнопки удобнее для пальца */
+  .leaflet-popup-content {
+    width: min(290px, calc(100vw - 44px)) !important;
+  }
+
+  .popup-btn {
+    padding: 8px 9px;
+    font-size: 12.5px;
+  }
+
+  /* Предотвращаем автозум iOS при фокусе на поля ввода */
+  .geo-search input,
+  .filter-input,
+  .form-group input[type="text"],
+  .form-group input[type="url"],
+  .form-group select,
+  .form-group textarea {
+    font-size: 16px;
+  }
+
+  .layer-filter-row {
+    padding: 8px 7px;
+    font-size: 13.5px;
+  }
+
+  .preset-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .unhide-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .toast-container {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    align-items: center;
+  }
+
+  .toast {
+    text-align: center;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Модалки в формате нижней шторки (bottom sheet) */
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card,
+  .docs-modal-card {
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 18px 18px 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+  }
+
+  .primary-btn,
+  .secondary-btn,
+  .danger-btn {
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  /* Lightbox на мобильных */
+  .lightbox-overlay {
+    padding: 12px;
+  }
+
+  .lightbox-content img {
+    max-width: 96vw;
+    max-height: 74dvh;
+  }
+
+  .lightbox-nav {
+    width: 38px;
+    height: 38px;
+    font-size: 24px;
+  }
+
+  .lightbox-nav.prev { left: 8px; }
+  .lightbox-nav.next { right: 8px; }
+
+  .lightbox-close {
+    top: calc(12px + env(safe-area-inset-top));
+    right: 12px;
+  }
+}
